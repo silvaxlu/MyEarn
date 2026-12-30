@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu Turno</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--txt:#101828;--mut:#526077;--linha:#dde2ea;--cor:#3346d3;--sobre:#fff;--bom:#087a55;--ruim:#c0362c;--pausa:#9a5b00;color-scheme:light}
+:root[data-tema=escuro]{--bg:#0d1117;--card:#171d27;--txt:#eef1f6;--mut:#a3aec0;--linha:#2a3341;--cor:#8c9bff;--sobre:#0d1117;--bom:#4ed6a4;--ruim:#ff8a80;--pausa:#f5b547;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0 auto;max-width:520px;padding:16px 16px 210px;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.par,.linha{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:1.25rem;margin:0;flex:1}h2{font-size:1.05rem}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#estado{font-size:.9rem;padding:4px 12px;border-radius:20px;border:1px solid currentColor;color:var(--mut)}
+.andando #estado{color:var(--bom)}.pausado #estado{color:var(--pausa)}
+button{font:600 1rem system-ui;min-height:52px;border:1px solid var(--linha);border-radius:12px;background:var(--card);color:var(--txt);display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cor)}
+#temaBtn{min-height:40px;width:40px;padding:0}
+.principal{background:var(--cor);border-color:var(--cor);color:var(--sobre)}
+.heroi{text-align:center;padding:22px 0 14px;color:var(--mut)}
+.heroi strong{display:block;font-size:clamp(2.6rem,13vw,3.6rem);color:var(--bom);line-height:1.15}
+.heroi strong.neg{color:var(--ruim)}
+.par>*{flex:1}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.card{background:var(--card);border-radius:14px;padding:12px 14px}
+.card span{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:.9rem}
+.card b{display:block;font-size:1.25rem;margin-top:4px}
+.largo{grid-column:1/-1}.destaque b{font-size:2rem;color:var(--cor)}
+.pausado .pausa{outline:2px solid var(--pausa)}.pausado .pausa b{color:var(--pausa)}
+#aviso{color:var(--mut);font-size:.9rem;text-align:center}
+input{font:600 1.1rem system-ui;width:120px;padding:11px;border:1px solid var(--linha);border-radius:10px;background:var(--bg);color:var(--txt);text-align:right}
+#valor{flex:1;min-width:0;font-size:1.5rem}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0}
+.texto{background:none;border:0;color:var(--mut);min-height:44px;font-weight:500}
+.barra{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--linha);padding:10px 16px calc(8px + env(safe-area-inset-bottom))}
+.barra>div{max-width:488px;margin:auto}
+nav{display:flex;margin-top:6px!important}nav button{flex:1;border:0;background:none;color:var(--mut);min-height:44px}
+nav button[aria-current=true]{color:var(--cor)}
+#botao{flex:1}#botao.ativo{background:var(--txt);color:var(--bg)}
+#resumo{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--bg);padding:20px max(16px,calc(50% - 244px))}
+.linha{padding:10px 0;border-bottom:1px solid var(--linha)}.linha span{color:var(--mut)}
+#historico .card{margin-bottom:10px}
+</style>
+</head>
+<body>
+<svg hidden><symbol id="relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="carro" viewBox="0 0 24 24"><path d="M5 16v2m14-2v2M3 16v-4l2-5h14l2 5v4zM3 12h18"/></symbol><symbol id="carteira" viewBox="0 0 24 24"><path d="M3 7h15v3M3 7v12h18v-9H5a2 2 0 010-4l11-2M16 14h1"/></symbol><symbol id="bomba" viewBox="0 0 24 24"><path d="M4 21V4h10v17M3 21h12M4 10h10M14 8l4 3v6a2 2 0 003 0V9l-3-3"/></symbol><symbol id="grafico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 15l4-4 3 2 5-6"/></symbol><symbol id="play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol><symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol><symbol id="check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol><symbol id="tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7M12 12h9M12 16h7"/></symbol></svg>
+<header><h1>Meu Turno</h1><span id="estado">Fora de turno</span><button id="temaBtn" aria-label="Alternar tema"><svg class="i"><use href="#tema"/></svg></button></header>
+<main id="aba-turno">
+ <div class="heroi">Lucro atual<strong id="lucro">R$ 0,00</strong>
+  <div class="par"><div><svg class="i"><use href="#carteira"/></svg><br>Ganhos brutos<br><b id="ganhos">—</b></div><div><svg class="i"><use href="#bomba"/></svg><br>Custos totais<br><b id="custo">—</b></div></div></div>
+ <div class="grade"><div class="card largo destaque"><span><svg class="i"><use href="#grafico"/></svg>Lucro por hora</span><b id="hora">—</b></div>
+  <div class="card "><span><svg class="i"><use href="#relogio"/></svg>Trabalhado</span><b id="tempo">—</b></div><div class="card pausa"><span><svg class="i"><use href="#pause"/></svg>Pausa</span><b id="pausaTempo">—</b></div>
+  <div class="card "><span><svg class="i"><use href="#carro"/></svg>Distância</span><b id="dist">—</b></div><div class="card "><span><svg class="i"><use href="#carteira"/></svg>Bruto por km</span><b id="brutoKm">—</b></div>
+  <div class="card largo"><span><svg class="i"><use href="#grafico"/></svg>Lucro por km</span><b id="lucroKm">—</b></div></div>
+ <section class="card" id="painel" hidden>
+  <div class="linha"><label for="valor" style="padding:0">Valor da corrida (R$)</label><span id="qtd">0 corridas</span></div>
+  <div class="par" style="margin-top:10px"><input id="valor" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"><button id="somar" class="principal" style="flex:none">Adicionar</button></div>
+  <button id="lerPrint" style="width:100%;margin-top:10px">Ler print da corrida</button>
+  <input id="foto" type="file" accept="image/*" hidden>
+  <div class="par"><button id="desfazer" class="texto">Remover última</button><button id="simular" class="texto">Simular percurso</button></div>
+ </section>
+ <p id="aviso" role="status">Toque em iniciar e permita o acesso à localização.</p>
+</main>
+<main id="aba-custos" hidden><h2>Custos do veículo</h2><section class="card">
+ <label>Consumo (km/L)<input id="consumo" type="number" inputmode="decimal" min="1" step="0.1" value="9"></label>
+ <label>Combustível (R$/L)<input id="preco" type="number" inputmode="decimal" min="0" step="0.01" value="4.59"></label>
+ <label>Outros custos (R$)<input id="outros" type="number" inputmode="decimal" min="0" step="0.01" value="0"></label>
+</section></main>
+<main id="aba-hist" hidden><h2>Histórico</h2><div id="historico"></div></main>
+<div id="resumo" hidden></div>
+<div class="barra"><div class="par" id="acoes"><button id="pausa" hidden></button><button id="botao" class="principal"></button></div>
+<div><nav><button data-aba="turno" aria-current="true"><svg class="i"><use href="#relogio"/></svg>Turno</button><button data-aba="custos"><svg class="i"><use href="#bomba"/></svg>Custos</button><button data-aba="hist"><svg class="i"><use href="#grafico"/></svg>Histórico</button></nav></div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const icone = n => `<svg class="i"><use href="#${n}"/></svg>`;
+const campos = ['consumo','preco','outros'];
+let turno = null, ultimo = null, vigia = null, relogio = null, trava = null, espera = null;
+let historico = [], simulando = false;
+
+const ler = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const num = id => Math.max(0, parseFloat($(id).value) || 0);
+const brl = v => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const km = m => (m / 1000).toFixed(2).replace('.', ',') + ' km';
+const duracao = ms => {
+  const s = Math.floor(ms / 1000);
+  return [s / 3600, s / 60 % 60, s % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':');
+};
+
+function calcular(t, ate) {
+  const tempo = trabalhado(t, ate), kms = t.metros / 1000;
+  const ganhos = t.corridas.reduce((soma, v) => soma + v, 0);
+  const custo = kms / (num('consumo') || 1) * num('preco') + num('outros');
+  return {tempo, ganhos, custo, lucro: ganhos - custo};
+}
+
+function indicadores(r, metros) {
+  const horas = Math.floor(r.tempo / 1000) / 3600, kms = metros / 1000;
+  const porKm = v => kms >= 0.1 ? brl(v / kms) : '—';
+  return {hora: horas >= 1/60 ? brl(r.lucro / horas) : '—', brutoKm: porKm(r.ganhos), lucroKm: porKm(r.lucro)};
+}
+
+const html = linhas => linhas.map(([a, b]) => `<div class="linha"><span>${a}</span><b>${b}</b></div>`).join('');
+
+function distancia(a, b) {
+  const rad = g => g * Math.PI / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+
+function novaPosicao({coords, timestamp}) {
+  if (!turno || turno.pausadoEm || simulando) return;
+  if (coords.accuracy > 35) { $('aviso').textContent = 'Sinal de GPS fraco, aguardando melhorar.'; return; }
+  const p = {lat: coords.latitude, lon: coords.longitude, t: timestamp};
+  $('aviso').textContent = 'Registrando. Mantenha esta tela aberta.';
+  if (!ultimo) { ultimo = p; return; }
+  const d = distancia(ultimo, p);
+  if (d < Math.max(10, coords.accuracy)) return;
+  const velocidade = d / Math.max(1, (p.t - ultimo.t) / 1000);
+  if (velocidade < 55) { turno.metros += d; gravar('turno', turno); }
+  ultimo = p;
+  atualizar();
+}
+
+function erroGPS(e) {
+  $('aviso').textContent = e.code === 1
+    ? 'Localização bloqueada. Libere a permissão do site e recarregue a página.'
+    : 'Não foi possível obter a localização. Verifique se o GPS está ligado.';
+}
+
+function atualizar() {
+  const agora = Date.now();
+  const t = turno || {inicio: agora, metros: 0, corridas: []};
+  const ate = t.pausadoEm || agora;
+  const c = turno ? calcular(t, ate) : {tempo: 0, ganhos: 0, custo: 0, lucro: 0};
+  const n = t.corridas.length;
+  const valores = {...indicadores(c, t.metros), lucro: brl(c.lucro), ganhos: brl(c.ganhos), custo: brl(c.custo),
+    tempo: duracao(c.tempo), pausaTempo: duracao(agora - t.inicio - trabalhado(t, ate)), dist: km(t.metros),
+    qtd: n + (n === 1 ? ' corrida' : ' corridas')};
+  for (const id in valores) $(id).textContent = valores[id];
+  $('lucro').className = c.lucro < 0 ? 'neg' : '';
+  $('desfazer').style.visibility = n ? 'visible' : 'hidden';
+}
+
+async function manterTela() {
+  try { trava = await navigator.wakeLock.request('screen'); } catch {}
+}
+
+const trabalhado = (t, ate) => ate - t.inicio - (t.pausado || 0);
+
+function rastrear() {
+  if (!navigator.geolocation) { $('aviso').textContent = 'Sem suporte a localização neste navegador.'; return; }
+  $('aviso').textContent = 'Buscando sinal de GPS.';
+  vigia = navigator.geolocation.watchPosition(novaPosicao, erroGPS,
+    {enableHighAccuracy: true, maximumAge: 0, timeout: 20000});
+  manterTela();
+}
+
+function parar() {
+  if (vigia !== null) navigator.geolocation.clearWatch(vigia);
+  vigia = ultimo = null;
+  trava?.release().catch(() => {});
+}
+
+function botoes() {
+  clearTimeout(espera);
+  espera = null;
+  const parado = !!turno?.pausadoEm;
+  $('botao').innerHTML = turno ? icone('check') + 'Finalizar turno' : icone('play') + 'Iniciar turno';
+  $('botao').className = turno ? 'ativo' : 'principal';
+  $('pausa').hidden = $('painel').hidden = !turno;
+  $('pausa').innerHTML = parado ? icone('play') + 'Retomar' : icone('pause') + 'Pausar';
+  $('pausa').className = parado ? 'principal' : '';
+  $('estado').textContent = !turno ? 'Fora de turno' : parado ? 'Pausado' : 'Em andamento';
+  document.body.className = !turno ? '' : parado ? 'pausado' : 'andando';
+}
+
+function ligar() {
+  $('resumo').hidden = true;
+  botoes();
+  atualizar();
+  relogio = setInterval(() => {
+    if (simulando && !turno.pausadoEm) { turno.metros += 100; turno.simulado = true; gravar('turno', turno); }
+    atualizar();
+  }, 1000);
+  if (turno.pausadoEm) $('aviso').textContent = 'Turno pausado.'; else rastrear();
+}
+
+function alternarPausa() {
+  if (turno.pausadoEm) {
+    turno.pausado += Date.now() - turno.pausadoEm;
+    turno.pausadoEm = null;
+    rastrear();
+  } else {
+    turno.pausadoEm = Date.now();
+    parar();
+    $('aviso').textContent = 'Turno pausado.';
+  }
+  gravar('turno', turno);
+  botoes();
+  atualizar();
+}
+
+function finalizar() {
+  const fim = Date.now();
+  const r = {inicio: turno.inicio, fim, metros: turno.metros, corridas: turno.corridas,
+    ...calcular(turno, turno.pausadoEm || fim)};
+  parar();
+  clearInterval(relogio);
+  r.simulado = turno.simulado;
+  simulando = false;
+  $('simular').textContent = 'Simular percurso';
+  turno = null;
+  gravar('turno', null);
+  historico.unshift(r);
+  gravar('historico', historico);
+  botoes();
+  atualizar();
+  mostrar(r);
+  listar();
+  $('aviso').textContent = 'Turno finalizado e salvo no histórico.';
+}
+
+function listar() {
+  $('historico').innerHTML = historico.map(r => {
+    const dia = new Date(r.inicio).toLocaleDateString('pt-BR', {weekday:'long', day:'2-digit', month:'2-digit', year:'numeric'});
+    return `<div class="card"><span>${dia}${r.simulado ? ' (simulado)' : ''}</span><b>${brl(r.ganhos)}</b>
+      <span>Trabalho ${duracao(r.tempo)}, pausa ${duracao(r.fim - r.inicio - r.tempo)}</span></div>`;
+  }).join('') || '<p>Nenhum turno finalizado ainda.</p>';
+}
+
+function mostrar(r) {
+  const data = t => new Date(t).toLocaleString('pt-BR', {dateStyle:'short', timeStyle:'short'});
+  const i = indicadores(r, r.metros);
+  $('resumo').innerHTML = `<h2>Resumo do turno${r.simulado ? ' (simulado)' : ''}</h2>
+    <div class="heroi">Lucro final<strong class="${r.lucro < 0 ? 'neg' : ''}">${brl(r.lucro)}</strong></div>` + html([
+    ['Ganhos brutos', brl(r.ganhos)], ['Custos totais', brl(r.custo)], ['Lucro por hora', i.hora],
+    ['Ganho bruto por km', i.brutoKm], ['Lucro por km', i.lucroKm], ['Distância', km(r.metros)],
+    ['Corridas', r.corridas.length], ['Tempo trabalhado', duracao(r.tempo)],
+    ['Tempo em pausa', duracao(r.fim - r.inicio - r.tempo)], ['Início', data(r.inicio)], ['Encerramento', data(r.fim)]
+  ]) + '<p><button class="principal" style="width:100%" onclick="this.closest(\'#resumo\').hidden=true">Fechar resumo</button></p>';
+  $('resumo').hidden = false;
+}
+
+$('botao').onclick = () => {
+  if (turno) {
+    if (espera) return finalizar();
+    $('botao').innerHTML = icone('check') + 'Toque de novo';
+    espera = setTimeout(botoes, 4000);
+    return;
+  }
+  turno = {inicio: Date.now(), metros: 0, pausado: 0, pausadoEm: null, corridas: []};
+  gravar('turno', turno);
+  $('valor').value = '';
+  $('outros').value = 0;
+  gravar('campos', campos.map(id => $(id).value));
+  ligar();
+};
+$('pausa').onclick = alternarPausa;
+
+function valorDoTexto(texto) {
+  const m = texto.match(/R\s?[$S]\s*(\d{1,4}[.,]\d{2})(?!\d|\s*\/)/);
+  return m ? Number(m[1].replace(',', '.')) : null;
+}
+
+function carregarOCR() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise((ok, falha) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    sc.onload = ok;
+    sc.onerror = () => { sc.remove(); falha(); };
+    document.head.append(sc);
+  });
+}
+
+const limite = p => Promise.race([p, new Promise((_, falha) =>
+  setTimeout(() => falha(new Error('tempo esgotado')), 60000))]);
+
+$('lerPrint').onclick = () => $('foto').click();
+$('foto').onchange = async () => {
+  const arquivo = $('foto').files[0];
+  $('foto').value = '';
+  if (!arquivo) return;
+  $('lerPrint').disabled = true;
+  $('aviso').textContent = 'Lendo o print. Pode levar alguns segundos.';
+  let etapa = 'baixar a biblioteca';
+  try {
+    await limite(carregarOCR());
+    etapa = 'preparar o leitor';
+    const leitor = await limite(Tesseract.createWorker('por'));
+    etapa = 'ler a imagem';
+    const {data} = await limite(leitor.recognize(arquivo));
+    await leitor.terminate();
+    const v = valorDoTexto(data.text);
+    if (v) {
+      $('valor').value = v.toFixed(2);
+      $('aviso').textContent = `Li ${brl(v)}. Confira e toque em Adicionar.`;
+    } else $('aviso').textContent = 'Não achei o valor. Digite manualmente.';
+  } catch (e) {
+    $('aviso').textContent = `Falha ao ${etapa}: ${e?.message || e || 'sem conexão ou bloqueado'}. Digite o valor manualmente.`;
+  }
+  $('lerPrint').disabled = false;
+};
+$('simular').onclick = () => {
+  simulando = !simulando;
+  ultimo = null;
+  $('simular').textContent = simulando ? 'Parar simulação' : 'Simular percurso';
+  $('aviso').textContent = simulando ? 'Simulação ligada: os km são fictícios.' : 'Simulação desligada.';
+};
+
+function salvarCorridas() { gravar('turno', turno); atualizar(); }
+$('somar').onclick = () => {
+  const v = num('valor');
+  if (!v) { $('aviso').textContent = 'Digite o valor da corrida.'; return; }
+  turno.corridas.push(v);
+  $('valor').value = '';
+  $('aviso').textContent = `Corrida de ${brl(v)} adicionada.`;
+  salvarCorridas();
+};
+$('desfazer').onclick = () => { turno.corridas.pop(); salvarCorridas(); };
+
+document.addEventListener('visibilitychange', () => { if (turno && !turno.pausadoEm && !document.hidden) manterTela(); });
+campos.forEach(id => $(id).oninput = () => { gravar('campos', campos.map(c => $(c).value)); if (turno) atualizar(); });
+
+const salvos = ler('campos');
+if (salvos?.length === campos.length) salvos.forEach((v, i) => $(campos[i]).value = v);
+turno = ler('turno');
+historico = ler('historico') || [];
+listar();
+if (turno) { turno.pausado ||= 0; turno.corridas ||= []; ligar(); } else { botoes(); atualizar(); }
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => {
+    x.setAttribute('aria-current', x === b);
+    $('aba-' + x.dataset.aba).hidden = x !== b;
+  });
+  $('acoes').hidden = b.dataset.aba !== 'turno';
+});
+
+const tema = v => document.documentElement.dataset.tema = v;
+tema(ler('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'));
+$('temaBtn').onclick = () => {
+  const v = document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro';
+  tema(v); gravar('tema', v);
+};
+</script>
+</body>
+</html>
