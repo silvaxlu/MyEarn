@@ -18,6 +18,17 @@ jobs:
           cp AndroidManifest.xml src/main/
           cp *.java src/main/java/br/meuturno/
           cp index.html src/main/assets/
+          mkdir -p res/xml src/main/res/xml
+          cat > res/xml/leitor.xml <<'XML'
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+            android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeWindowsChanged"
+            android:accessibilityFeedbackType="feedbackGeneric"
+            android:accessibilityFlags="flagRetrieveInteractiveWindows"
+            android:canRetrieveWindowContent="true"
+            android:notificationTimeout="300"
+            android:packageNames="com.ubercab.driver"/>
+          XML
+          cp res/xml/leitor.xml src/main/res/xml/
           echo "$CHAVE" | base64 -d -i > chave.p12
           gradle assembleRelease
       - uses: actions/upload-artifact@v4
