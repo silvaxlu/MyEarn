@@ -311,6 +311,7 @@ button.ver-res{display:block;margin:6px 0;padding:6px 10px;font-size:.78rem}
 <label>Início (opcional)<input id="mIni" type="time"></label>
 <label>Fim (opcional)<input id="mFim" type="time"></label>
 <label>Corridas (opcional)<input id="mCorridas" type="number" inputmode="numeric" min="0" step="1"></label>
+<label>Carro usado<select id="mCarro"><option value="">O carro em uso na data</option></select></label>
 <p id="mPrevia" role="status"></p>
 <button id="mSalvar" class="principal" style="width:100%">Salvar dia</button>
 </details><div id="historico"></div></main>
@@ -343,9 +344,10 @@ function calcular(t, ate) {
   const ganhos = (t.total || t.corridas.reduce((soma, v) => soma + v, 0)) + somaPart(t);
   const ipva = ipvaDia(t);
   const aluguel = aluguelDia(t);
-  const parcela = parcelaDia(t);
-  const custo = custoKm(kms, t.inicio) + num('outros') + ipva + aluguel + parcela;
-  return {tempo, ganhos, custo, lucro: ganhos - custo, det: {...dividir(kms, t.inicio), ipva, aluguel, parcela, outros: num('outros')}};
+  const parcela = alugado(t.inicio) ? 0 : parcelaDia(t);
+  const seguro = t.simulado ? 0 : seguroTurno(t.inicio, tempo);
+  const custo = custoKm(kms, t.inicio) + num('outros') + ipva + aluguel + parcela + seguro;
+  return {tempo, ganhos, custo, lucro: ganhos - custo, det: {...dividir(kms, t.inicio), ipva, aluguel, parcela, seguro, outros: num('outros')}};
 }
 
 function indicadores(r, metros) {
@@ -395,7 +397,7 @@ function sincronizar() {
   if (rapidas.length) { turno.corridas.push(...rapidas); gravar('turno', turno); }
   const c = calcular(turno, turno.pausadoEm || Date.now());
   AndroidApp.servico(JSON.stringify({inicio: turno.inicio, pausado: turno.pausado, pausadoEm: turno.pausadoEm || 0,
-    metros: turno.metros, ganhos: c.ganhos, porKm: custoKm(1), fixo: num('outros') + ipvaDia(turno), simulando}));
+    metros: turno.metros, ganhos: c.ganhos, porKm: custoKm(1), fixo: num('outros') + ipvaDia(turno) + c.det.seguro, simulando}));
 }
 
 function atualizar() {
@@ -591,8 +593,9 @@ function diaManual() {
   // Fim menor que o início significa que o turno passou da meia-noite
   let tempo = ini && fimH ? new Date($('mData').value + 'T' + fimH).getTime() - inicio : 0;
   if (tempo < 0) tempo += 86400000;
-  const ipva = ipvaDia({inicio}), custo = custoKm(kms) + ipva;
-  return {det: {...dividir(kms), ipva}, inicio, fim: inicio + tempo, tempo, metros: kms * 1000, ganhos, custo, lucro: ganhos - custo,
+  // sem horário informado, o dia lançado recebe um dia inteiro de seguro
+  const ipva = ipvaDia({inicio}), seguro = seguroTurno(inicio, tempo || 86400000), custo = custoKm(kms) + ipva + seguro;
+  return {det: {...dividir(kms), ipva, seguro}, inicio, fim: inicio + tempo, tempo, metros: kms * 1000, ganhos, custo, lucro: ganhos - custo,
     corridas: n ? Array(n).fill(ganhos / n) : undefined, manual: true};
 }
 
@@ -610,7 +613,11 @@ $('mSalvar').onclick = () => {
   if (!data || data > $('mData').max || !num('mKm') || !num('mGanhos')) {
     $('mPrevia').textContent = 'Preencha uma data até hoje, os km e os ganhos.'; return;
   }
-  historico.push({...diaManual(), id: novoId()});
+  const novoDia = {...diaManual(), id: novoId()};
+  historico.push(novoDia);
+  const escolhido = carrosDisponiveis()[+$('mCarro').value - 1];
+  if (escolhido) mudarCarro(novoDia, escolhido);
+  $('mCarro').value = '';
   historico.sort((a, b) => b.inicio - a.inicio);
   gravar('historico', historico);
   ['mKm','mGanhos','mIni','mFim','mCorridas'].forEach(id => $(id).value = '');
@@ -774,6 +781,9 @@ function cfgReserva() { return ler('reservaKm') || {ativo: true, taxa: .2, desde
 function taxaReserva(quando = Date.now()) { const c = cfgReserva(); return c.ativo && quando >= (c.desde || 0) ? c.taxa : 0; }
 // IPVA: 1 dia (anual / 365), somado uma única vez por dia trabalhado
 function ipvaAno() { return num('ipva'); }
+function seguroTurno(inicio, tempo) {
+  return alugado(inicio) ? 0 : seguroNoDia(new Date(inicio).toLocaleDateString('sv')) * Math.max(0, tempo || 0) / 86400000;
+}
 function ipvaDia(t) {
   if (!contaIpva(t.inicio)) return 0;
   const ja = historico.some(x => x !== t && !x.simulado && x.det?.ipva > 0 && chaveDia(x.inicio) === chaveDia(t.inicio));
@@ -790,7 +800,7 @@ function aluguelDia(t) {
 function parcelaDia(t) {
   const dia = chaveDia(t.inicio);
   if (ler('parcela')?.incluir === false || historico.some(x => x !== t && !x.simulado && x.det?.parcela > 0 && chaveDia(x.inicio) === dia)) return 0;
-  return (ler('gastos') || []).filter(g => g.id.startsWith('alup') && g.data === dia).reduce((a, g) => a + g.valor, 0);
+  return parcelaNoDia(dia);
 }
 // Evita somar de novo o aluguel que já está dentro de um turno
 const foraDoTurno = g => !(g.tipo === 'aluguel' && aluguelFora(g.data)) && !(g.id.startsWith('alu') && historico.some(x => !x.simulado && x.det?.[g.id.startsWith('alup') ? 'parcela' : 'aluguel'] > 0 && chaveDia(x.inicio) === g.data));
@@ -799,27 +809,40 @@ function completar() {
   let mudou = false;
   // retira dos turnos em período de aluguel o que já tinha sido lançado
   historico.forEach(x => {
-    if (x.params || !x.det || !alugado(x.inicio)) return;
+    if (!veiculoDe(x).alugado) return;
+    x.det ||= {...partes(x)};
     let fora = 0;
-    for (const k of ['pneu','oleo','resManut', ...(contaIpva(x.inicio) ? [] : ['ipva'])]) { fora += x.det[k] || 0; x.det[k] = 0; }
+    for (const k of ['pneu','oleo','ipva','resManut']) { fora += x.det[k] || 0; x.det[k] = 0; }
     if (!fora) return;
     const custo = (x.custo ?? x.ganhos - x.lucro) - fora;
     Object.assign(x, {custo, lucro: x.ganhos - custo});
     mudou = true;
   });
   [...historico].sort((a, b) => a.inicio - b.inicio).forEach(x => {
-    if (x.simulado || x.params) return;
+    if (x.simulado || x.params || x.veicManual) return;
     const d = x.det || partes(x), v = dividir((x.metros || 0) / 1000, x.inicio);
     v.ipva = ipvaDia(x);
     v.aluguel = aluguelDia(x);
     v.parcela = parcelaDia(x);
     v.resManut = (x.metros || 0) / 1000 * (x.taxaRes ?? taxaReserva(x.inicio));
-    if (alugado(x.inicio)) v.resManut = 0;
+    if (veiculoDe(x).alugado) v.pneu = v.oleo = v.ipva = v.resManut = 0;
     let extra = 0;
     for (const k of ['pneu','oleo','ipva','resManut','aluguel','parcela']) if (!d[k] && v[k] > 0) { d[k] = v[k]; extra += v[k]; }
     if (!extra) return;
     const custo = (x.custo ?? x.ganhos - x.lucro) + extra;
     Object.assign(x, {det: d, custo, lucro: x.ganhos - custo});
+    mudou = true;
+  });
+  // seguro: recalcula quando o boleto muda, sem mexer no que foi digitado no turno
+  historico.forEach(x => {
+    if (x.simulado) return;
+    const d = x.det || partes(x), antigo = d.seguro || 0;
+    if (x.params && Math.abs(antigo - (x.segAuto || 0)) > 1e-9) return;
+    const horas = x.tempo || (x.manual ? 86400000 : 0);
+    const novo = x.veicManual ? (x.veiculo.alugado ? 0 : seguroNoDia(chaveDia(x.inicio)) * horas / 86400000) : seguroTurno(x.inicio, horas);
+    if (Math.abs(novo - antigo) < 1e-9) return;
+    const custo = (x.custo ?? x.ganhos - x.lucro) + novo - antigo;
+    Object.assign(x, {det: {...d, seguro: novo}, segAuto: novo, custo, lucro: x.ganhos - custo});
     mudou = true;
   });
   if (mudou) gravar('historico', historico);
@@ -847,6 +870,7 @@ const rotuloPeriodo = (tipo, ini) => tipo === 'Mês' ? ini.toLocaleDateString('p
 const setas = (attr, texto, noAtual) => `<div class="cal-topo"><button type="button" ${attr}="-1" aria-label="Anterior">‹</button><b>${texto}</b><button type="button" ${attr}="1" aria-label="Próximo"${noAtual ? ' disabled' : ''}>›</button></div>`;
 // Reserva: pneus, óleo e IPVA já saem do lucro; a manutenção por km é um valor extra
 function reserva(r) {
+  if (veiculoDe(r).alugado) return {pneu: 0, oleo: 0, ipva: 0, manut: 0, total: 0};
   const d = partes(r);
   const v = {pneu: d.pneu || 0, oleo: d.oleo || 0, ipva: d.ipva || 0, manut: d.resManut || 0};
   v.total = v.pneu + v.oleo + v.ipva + v.manut;
@@ -943,18 +967,143 @@ function partes(r) {
 const desligados = new Set();
 let resAberto = true;
 const semResDe = new Set();   // cada botão de reserva é independente
-const lucroDe = (r, chave = 'resumo') => (r.lucro ?? r.ganhos - r.custo) + (semResDe.has(chave) ? reserva(r).total : 0);
+// custos riscados no Histórico, por cartão; voltam ao trocar de tela
+const foraHist = new Map();
+const parcelaLigada = () => ler('parcela')?.incluir !== false;
+function carrosDisponiveis() {
+  const meu = ler('carroNome') || ler('parcela')?.nome || 'Meu carro';
+  const alugs = [...new Map(alugueis().map(c => [(c.nome || c.id).toLowerCase(), c])).values()];
+  return [...new Set([...(ler('modelos') || []), meu])].map(nome => ({alugado: false, nome}))
+    .concat(alugs.map(c => ({alugado: true, nome: c.nome || 'Carro alugado', al: c})));
+}
+// Troca o carro de um turno já salvo e refaz os custos que dependem dele
+function mudarCarro(r, carro) {
+  const antes = {...partes(r)}, det = {...antes}, data = chaveDia(r.inicio), kms = (r.metros || 0) / 1000;
+  const outro = k => historico.some(x => x !== r && !x.simulado && x.det?.[k] > 0 && chaveDia(x.inicio) === data);
+  const rateio = (v, q) => num(q) ? num(v) / num(q) * kms : 0;
+  r.veiculo = {alugado: carro.alugado, nome: carro.nome};
+  r.veicManual = true;
+  if (carro.alugado) {
+    const diaria = carro.al.modo === 'mes' ? carro.al.valor / new Date(+data.slice(0, 4), +data.slice(5, 7), 0).getDate() : carro.al.valor;
+    Object.assign(det, {pneu: 0, oleo: 0, resManut: 0, ipva: 0, parcela: 0, seguro: 0, aluguel: outro('aluguel') ? 0 : diaria});
+  } else {
+    Object.assign(det, {aluguel: 0, pneu: rateio('pneuValor', 'pneuKm'), oleo: rateio('oleoValor', 'oleoKm'), resManut: kms * taxaReserva(r.inicio),
+      ipva: outro('ipva') ? 0 : ipvaAno() / 365, parcela: outro('parcela') ? 0 : parcelaNoDia(data),
+      seguro: seguroNoDia(data) * (r.tempo || (r.manual ? 86400000 : 0)) / 86400000});
+  }
+  const somar = d => Object.values(d).reduce((t, v) => t + (v || 0), 0);
+  const custo = (r.custo ?? r.ganhos - r.lucro) + somar(det) - somar(antes);
+  Object.assign(r, {det, segAuto: det.seguro, custo, lucro: r.ganhos - custo});
+}
+function escolherCarro(id) {
+  const r = historico.find(x => String(x.id) === id);
+  if (!r) return;
+  let d = $('carroTurnoTela');
+  if (!d) { d = document.createElement('dialog'); d.id = 'carroTurnoTela'; document.body.append(d); }
+  const carros = carrosDisponiveis(), atual = veiculoDe(r);
+  d.innerHTML = `<b>Carro do turno de ${new Date(r.inicio).toLocaleDateString('pt-BR')}</b><p>Os custos e o lucro deste turno são recalculados.</p>` +
+    carros.map((c, i) => `<button type="button" data-i="${i}" aria-pressed="${c.alugado === atual.alugado && c.nome === atual.nome}">${esc(c.nome)} · ${c.alugado ? 'Alugado' : 'Próprio'}</button>`).join('') +
+    `<button type="button" data-novo aria-expanded="false">+ Incluir outro carro</button>
+    <div id="carroNovo" hidden>
+      <label>Nome do carro<input id="cnNome" type="text" maxlength="40"></label>
+      <button type="button" data-tipo="proprio" aria-pressed="true">Próprio</button>
+      <button type="button" data-tipo="alugado" aria-pressed="false">Alugado</button>
+      <label id="cnValorCx" hidden>Aluguel deste dia (R$)<input id="cnValor" type="number" inputmode="decimal" min="0" step="0.01"></label>
+      <p id="cnAviso" role="alert"></p>
+      <button type="button" data-incluir>Incluir neste turno</button>
+    </div>
+    <button type="button" class="texto" data-i="">Cancelar</button>`;
+  const aplicar = carro => {
+    d.close(); mudarCarro(r, carro); gravar('historico', historico);
+    listar(); desenharAgora(); desenharCustos();
+  };
+  d.onclick = e => {
+    if (e.target.closest('[data-novo]')) { $('carroNovo').hidden = false; e.target.setAttribute('aria-expanded', 'true'); $('cnNome').focus(); return; }
+    const tipo = e.target.closest('[data-tipo]');
+    if (tipo) {
+      d.querySelectorAll('[data-tipo]').forEach(x => x.setAttribute('aria-pressed', x === tipo));
+      $('cnValorCx').hidden = tipo.dataset.tipo !== 'alugado';
+      return;
+    }
+    if (e.target.closest('[data-incluir]')) {
+      const nome = $('cnNome').value.trim(), alug = !$('cnValorCx').hidden, valor = parseFloat($('cnValor').value);
+      if (!nome) { $('cnAviso').textContent = 'Informe o nome do carro.'; return; }
+      if (alug && !(valor >= 0)) { $('cnAviso').textContent = 'Informe o aluguel deste dia (pode ser 0).'; return; }
+      // o carro próprio entra na lista de carros; o alugado vale só para este turno
+      if (!alug) gravar('modelos', [...new Set([...(ler('modelos') || []), nome])]);
+      aplicar({alugado: alug, nome, al: {modo: 'dia', valor}});
+      return;
+    }
+    const b = e.target.closest('[data-i]');
+    if (!b) return;
+    if (b.dataset.i === '') return d.close();
+    aplicar(carros[+b.dataset.i]);
+  };
+  d.showModal();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-carro-turno]');
+  if (b) { e.stopPropagation(); e.preventDefault(); escolherCarro(b.dataset.carroTurno); }
+}, true);
+// opções do lançamento manual sempre atualizadas
+document.addEventListener('pointerdown', e => {
+  if (e.target.id !== 'mCarro') return;
+  const v = e.target.value;
+  e.target.innerHTML = '<option value="">O carro em uso na data</option>' + carrosDisponiveis().map((c, i) => `<option value="${i + 1}">${esc(c.nome)} · ${c.alugado ? 'Alugado' : 'Próprio'}</option>`).join('');
+  e.target.value = v;
+}, true);
+addEventListener('load', () => $('mCarro').dispatchEvent(new Event('pointerdown', {bubbles: true})));
+
+// carro usado no turno: fica gravado no próprio turno
+function veiculoDe(r) {
+  if (!r.veiculo) {
+    const al = aluguelEm(r.inicio);
+    r.veiculo = al ? {alugado: true, nome: al.nome || 'Carro alugado'} : {alugado: false, nome: ler('carroNome') || ler('parcela')?.nome || 'Meu carro'};
+    if (historico.includes(r)) gravar('historico', historico);
+  }
+  return r.veiculo;
+}
+const contaParcela = r => parcelaLigada() && !veiculoDe(r).alugado;
+const lucroBase = r => (r.lucro ?? r.ganhos - r.custo) + (contaParcela(r) ? 0 : r.det?.parcela || 0);
+function linhaVeiculo(r) {
+  const v = veiculoDe(r), parcela = contaParcela(r) ? r.det?.parcela || 0 : 0;
+  const custo = v.alugado ? `Aluguel ${brl(r.det?.aluguel || 0)}` : parcela ? `Parcela ${brl(parcela)}`
+    : ler('carroQuitado') ? 'Quitado, sem parcela' : !parcelaLigada() ? 'Parcela não incluída' : 'Sem parcela neste turno';
+  return `<div class="veic-turno"><b>${esc(v.nome)}</b> · ${v.alugado ? 'Alugado' : 'Próprio'}<button type="button" class="texto troca-carro" data-carro-turno="${r.id}">Incluir ou alterar carro</button><small>${custo}</small></div>`;
+}
+const lucroDe = (r, chave = 'resumo') => lucroBase(r) + (semResDe.has(chave) ? reserva(r).total : 0);
+// Parcela e seguro de um intervalo, por todos os dias do calendário
+function fixosEntre(de, ate) {
+  let parcela = 0, seguro = 0, aluguel = 0;
+  const gastosAl = (ler('gastos') || []).filter(g => g.id.startsWith('alu') && !g.id.startsWith('alup'));
+  for (const d = new Date(de); d < ate; d.setDate(d.getDate() + 1)) {
+    const data = d.toLocaleDateString('sv'), turnos = historico.filter(r => !r.simulado && chaveDia(r.inicio) === data);
+    // dia rodado de alugado (ou, sem turno, dentro do aluguel) não recebe parcela
+    const alug = turnos.length ? turnos.every(r => veiculoDe(r).alugado) : !!aluguelEm(new Date(data + 'T12:00').getTime());
+    if (!alug) parcela += parcelaNoDia(data);
+    seguro += seguroNoDia(data);
+    const lancado = aluguelFora(data) ? 0 : gastosAl.filter(g => g.data === data).reduce((t, g) => t + g.valor, 0);
+    aluguel += Math.max(lancado, turnos.reduce((t, r) => t + (r.det?.aluguel || 0), 0));
+  }
+  return {parcela, seguro, aluguel};
+}
+// Quanto falta somar além do que os turnos da lista já descontaram
+function ajusteFixos(lista, de, ate) {
+  const f = fixosEntre(de, ate), ja = (k, l = lista) => l.reduce((t, r) => t + (r.det?.[k] || 0), 0);
+  return f.parcela - ja('parcela', lista.filter(contaParcela)) + f.seguro - ja('seguro') + f.aluguel - ja('aluguel');
+}
 // Liga/desliga a reserva: a chave fica colada no valor
 const botaoSemRes = (valor, chave) => `<button type="button" class="incluir-res" role="switch" data-semres="${chave}" aria-checked="${!semResDe.has(chave)}" aria-label="Incluir reservas"><i class="ponto p-res"></i><span>Reserva <b>${brl(valor)}</b></span><span class="chave"><i></i></span></button>`;
 // Cartão "barra de divisão": lucro, barra, custos, reserva e ganhos juntos
 function cartaoLucro(titulo, ganhos, lucroCom, res, chave = 'resumo') {
+  const base = `data-g="${ganhos}" data-l="${lucroCom}" data-r="${res}"`;
   const semRes = semResDe.has(chave);
   const lucro = lucroCom + (semRes ? res : 0), custos = ganhos - lucroCom - res;
   const partesBarra = [Math.max(0, lucroCom), Math.max(0, custos), Math.max(0, res)];
   const total = partesBarra.reduce((t, v) => t + v, 0) || 1;
   return `<small>${titulo}</small><div class="valor"><strong class="${lucro < 0 ? 'neg' : ''}">${brl(lucro)}</strong></div>
-    <div class="divisao${semRes ? ' sem' : ''}" aria-hidden="true">${['p-lucro','p-custo','p-res'].map((c, i) => `<i class="${c}" style="width:${partesBarra[i] / total * 100}%"></i>`).join('')}</div>
-    ${botaoSemRes(res, chave)}
+    <div class="divisao${semRes ? ' sem' : ''}" ${base} aria-hidden="true">${['p-lucro','p-custo','p-res'].map((c, i) => `<i class="${c}" style="width:${partesBarra[i] / total * 100}%"></i>`).join('')}</div>
+    ${historico.some(x => String(x.id) === String(chave) && veiculoDe(x).alugado) ? '' : botaoSemRes(res, chave)}
     <div class="m-linha"><span><i class="ponto p-custo"></i>Custos</span><b>${brl(custos)}</b></div>
     <div class="m-linha"><span>Ganhos</span><b>${brl(ganhos)}</b></div>`;
 }
@@ -968,7 +1117,7 @@ function caixaReserva(lucroCom, res, chave = 'resumo') {
 // Totais do período (no modo Média, por turno)
 function totaisReserva() {
   const l = doPeriodo(), div = perHist === 'Média' ? l.length || 1 : 1;
-  return {lucroCom: l.reduce((t, r) => t + (r.lucro ?? r.ganhos - r.custo), 0) / div, res: l.reduce((t, r) => t + reserva(r).total, 0) / div};
+  return {lucroCom: (l.reduce((t, r) => t + lucroBase(r), 0) - ajusteFixos(l, ...intervalo())) / div, res: l.reduce((t, r) => t + reserva(r).total, 0) / div};
 }
 // Atualiza os elementos que já estão na tela, sem recriar: a rolagem não muda e o CSS anima
 function morfar(a, b) {
@@ -1005,7 +1154,7 @@ function alternarReservas(chave) {
   });
 }
 function cartaoTurno(r) {
-  return `<div class="m5 mini" data-turno="${r.id}">${cartaoLucro('Lucro', r.ganhos, r.lucro ?? r.ganhos - r.custo, reserva(r).total, r.id)}<p role="status"${semResDe.has(r.id) ? '' : ' hidden'}>O lucro passou de <b>${brl(r.lucro ?? r.ganhos - r.custo)}</b> para <b>${brl((r.lucro ?? r.ganhos - r.custo) + reserva(r).total)}</b>.<br><small>Para sua segurança, recomendamos considerar o valor de reserva.</small></p></div>`;
+  return `<div class="m5 mini" data-turno="${r.id}">${linhaVeiculo(r)}${cartaoLucro('Lucro', r.ganhos, lucroBase(r), reserva(r).total, r.id)}<p role="status"${semResDe.has(r.id) ? '' : ' hidden'}>O lucro passou de <b>${brl(lucroBase(r))}</b> para <b>${brl((lucroBase(r)) + reserva(r).total)}</b>.<br><small>Para sua segurança, recomendamos considerar o valor de reserva.</small></p></div>`;
 }
 function pizza(soma, vazio, clicavel) {
   const itens = CATS.map(([k, nome, cor]) => ({k, nome, cor, v: soma[k] || 0})).filter(i => i.v >= 0.005).sort((x, y) => y.v - x.v);
@@ -1038,7 +1187,7 @@ let ultimaPizza;
 function desenharAgora() {
   desenharMetas();
   const soma = {}, juntar = d => { for (const k in d) soma[k] = (soma[k] || 0) + d[k]; };
-  const atual = turno && escopo !== 'passado' ? {...dividir(turno.metros / 1000), ipva: ipvaDia(turno), aluguel: aluguelDia(turno), parcela: parcelaDia(turno), outros: num('outros')} : null;
+  const atual = turno && escopo !== 'passado' ? {...dividir(turno.metros / 1000), ipva: ipvaDia(turno), aluguel: aluguelDia(turno), parcela: parcelaDia(turno), seguro: turno.simulado ? 0 : seguroTurno(turno.inicio, trabalhado(turno, turno.pausadoEm || Date.now())), outros: num('outros')} : null;
   if (atual) juntar(atual);
   else if (escopo === 'turno') juntar({parcela: parcelaDia({inicio: Date.now()}), aluguel: aluguelDia({inicio: Date.now()})});
   let ganhos = atual ? calcular(turno, turno.pausadoEm || Date.now()).ganhos : 0;
@@ -1051,11 +1200,12 @@ function desenharAgora() {
     historico.filter(r => new Date(r.inicio).toLocaleDateString('sv') === dia).forEach(r => { juntar(partes(r)); ganhos += r.ganhos; });
     for (const [k, lista] of [['manut', manut], ['limpeza', limpeza]])
       juntar({[k]: lista.filter(g => g.data === dia).reduce((t, g) => t + g.valor, 0)});
-    gastos.filter(g => g.data === dia && foraDoTurno(g)).forEach(g => juntar({[g.tipo]: g.valor}));
+    gastos.filter(g => g.data === dia && !/^seg\d{6}$/.test(g.id) && foraDoTurno(g)).forEach(g => juntar({[g.tipo]: g.valor}));
+    soma.seguro = alugado(Date.now()) ? 0 : seguroNoDia(dia); // na visão do dia entra a diária inteira
   }
   const vazio = escopo === 'passado' ? (passado ? 'Nenhum custo no turno passado.' : 'Ainda não há turno passado.') : escopo === 'dia' ? 'Nenhum custo hoje.' : turno ? 'Os custos aparecem conforme você roda.' : 'Inicie um turno para ver os custos.';
   let novo = pizza(soma, vazio, true);
-  if (passado) novo = `<p><small>Turno de ${new Date(passado.inicio).toLocaleDateString('pt-BR')} · ${km(passado.metros || 0)}</small></p>` + novo;
+  if (passado) novo = `<p><small>Turno de ${new Date(passado.inicio).toLocaleDateString('pt-BR')} · ${km(passado.metros || 0)} · ${esc(veiculoDe(passado).nome)} (${veiculoDe(passado).alugado ? 'Alugado' : 'Próprio'})</small><br><button type="button" class="texto troca-carro" data-carro-turno="${passado.id}">Alterar carro</button></p>` + novo;
   const marcados = Object.entries(soma).filter(([, v]) => v >= 0.005);
   if (marcados.some(([k]) => desligados.has(k))) {
     const custos = marcados.reduce((t, [k, v]) => t + (desligados.has(k) ? 0 : v), 0);
@@ -1095,28 +1245,31 @@ function graficos() {
   const dia = n => { const d = new Date(ini); d.setDate(d.getDate() + n); return d; };
   const entre = (de, a) => l.filter(r => r.inicio >= de.getTime() && r.inicio < a.getTime());
   let grupos;
-  if (perHist === 'Semana' || media) grupos = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((n, i) => ({n, l: entre(dia(i), dia(i + 1))}));
+  if (perHist === 'Semana' || media) grupos = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((n, i) => ({n, de: dia(i), ate: dia(i + 1), l: entre(dia(i), dia(i + 1))}));
   else if (perHist === 'Mês') {
     const total = dia(31).getMonth() === ini.getMonth() ? 31 : new Date(ini.getFullYear(), ini.getMonth() + 1, 0).getDate();
     grupos = Array.from({length: Math.ceil(total / 7)}, (_, i) => {
       const de = i * 7, a = Math.min(de + 7, total);
-      return {n: a - de > 1 ? `${de + 1}–${a}` : `${a}`, l: entre(dia(de), dia(a))};
+      return {n: a - de > 1 ? `${de + 1}–${a}` : `${a}`, de: dia(de), ate: dia(a), l: entre(dia(de), dia(a))};
     });
-  } else grupos = [{n: perHist === 'Dia' ? ini.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}) : perHist, l}];
+  } else grupos = [{n: perHist === 'Dia' ? ini.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}) : perHist, de: ini, ate, l}];
   const visiveis = series.filter(([k]) => !ocultas.has(k));
+  // lucro e custo de cada barra incluem a parcela e o seguro dos dias dela
+  const valor = (g, k, f) => soma(g.l, f) + (k === 'ganhos' ? 0 : (k === 'custo' ? 1 : -1) * ajusteFixos(g.l, g.de, g.ate) / (media ? g.l.length || 1 : 1));
+  const periodo = {l, de: ini, ate};
   const maiorGanho = Math.max(0, ...grupos.map(g => soma(g.l, series[1][2])));
-  const max = maiorGanho || Math.max(1, ...grupos.map(g => soma(g.l, series[2][2])));
+  const max = maiorGanho || Math.max(1, ...grupos.map(g => valor(g, 'custo', series[2][2])));
   // % de custo e de lucro sobre os ganhos
-  const pct = (lista, k, f) => { const total = soma(lista, series[1][2]); return total ? `${Math.round(soma(lista, f) / total * 100)}%` : ''; };
+  const pct = (g, k, f) => { const total = soma(g.l, series[1][2]); return total ? `${Math.round(valor(g, k, f) / total * 100)}%` : ''; };
   const barras = grupos.map(g => {
-    const cores = visiveis.map(([k, n, f]) => ({k, n, v: soma(g.l, f), p: pct(g.l, k, f), h: Math.min(100, Math.abs(soma(g.l, f)) / max * 100)}));
-    const perda = soma(g.l, series[0][2]) < 0;
+    const cores = visiveis.map(([k, n, f]) => ({k, n, v: valor(g, k, f), p: pct(g, k, f), h: Math.min(100, Math.abs(valor(g, k, f)) / max * 100)}));
+    const perda = valor(g, 'lucro', series[0][2]) < 0;
     if (perda) {
-      const ganho = soma(g.l, series[1][2]), cheio = ganho ? ganho / max * 100 : Math.min(100, soma(g.l, series[2][2]) / max * 100);
+      const ganho = soma(g.l, series[1][2]), cheio = ganho ? ganho / max * 100 : Math.min(100, valor(g, 'custo', series[2][2]) / max * 100);
       cores.forEach(c => { if (c.k === 'custo') { c.h = cheio; c.p = ''; } if (c.k === 'lucro') c.h = 0; });
     }
     const [cl, cg, cc] = ['lucro', 'ganhos', 'custo'].map(k => cores.find(c => c.k === k));
-    if (soma(g.l, series[0][2]) >= 0 && cl && cg && cc) cl.h = Math.max(cg.h * .94, Math.min(cg.h * .98, cc.h + 3));
+    if (valor(g, 'lucro', series[0][2]) >= 0 && cl && cg && cc) cl.h = Math.max(cg.h * .94, Math.min(cg.h * .98, cc.h + 3));
     const ordem = [...cores].sort((a, b) => b.h - a.h);
     // o texto fica no meio da parte visível de cada cor
     const rotulos = cores.map(c => { const base = ordem[ordem.indexOf(c) + 1]?.h || 0;
@@ -1124,9 +1277,9 @@ function graficos() {
     const aviso = perda && !ocultas.has('custo') ? '<em class="em-perda">Prejuízo</em>' : '';
     return `<div><div class="col">${aviso}${cores.map(c => `<i class="s-${c.k}${c.v < 0 ? ' neg' : ''}" style="height:${c.h}%;z-index:${ordem.indexOf(c)}" title="${c.n}: ${brl(c.v)}"></i>`).join('')}${rotulos}</div>${g.n}</div>`;
   }).join('');
-  const legenda = series.map(([k, n, f]) => `<button type="button" class="linha item" data-serie="${k}" aria-pressed="${!ocultas.has(k)}"><span><i class="cor s-${k}"></i><span class="nome">${n}${pct(l, k, f) ? ' · ' + pct(l, k, f) : ''}</span></span><b>${brl(soma(l, f))}</b></button>`).join('');
-  const detalhes = grupos.length > 1 ? grupos.filter(g => g.l.length).map(g =>
-    `<div class="linha"><span>${g.n}</span><small>${visiveis.map(([k, n, f]) => `${n} ${brl(soma(g.l, f))}${pct(g.l, k, f) ? ` (${pct(g.l, k, f)})` : ''}`).join('<br>')}</small></div>`).join('') : '';
+  const legenda = series.map(([k, n, f]) => `<button type="button" class="linha item" data-serie="${k}" aria-pressed="${!ocultas.has(k)}"><span><i class="cor s-${k}"></i><span class="nome">${n}${pct(periodo, k, f) ? ' · ' + pct(periodo, k, f) : ''}</span></span><b>${brl(valor(periodo, k, f))}</b></button>`).join('');
+  const detalhes = grupos.length > 1 ? grupos.filter(g => valor(g, 'custo', series[2][2]) || g.l.length).map(g =>
+    `<div class="linha"><span>${g.n}</span><small>${visiveis.map(([k, n, f]) => `${n} ${brl(valor(g, k, f))}${pct(g, k, f) ? ` (${pct(g, k, f)})` : ''}`).join('<br>')}</small></div>`).join('') : '';
   // comparação do lucro com o período anterior, até o mesmo ponto
   let comparar = '';
   if (!media) {
@@ -1135,7 +1288,8 @@ function graficos() {
       antes.setMonth(antes.getMonth() - 1);
       fim.setTime(ate <= new Date() ? ini.getTime() : Math.min(new Date(antes.getFullYear(), antes.getMonth(), new Date().getDate() + 1).getTime(), ini.getTime()));
     } else { antes.setDate(antes.getDate() - 7); fim.setDate(fim.getDate() - 7); }
-    const a = soma(l, series[0][2]), b = soma(historico.filter(r => r.inicio >= antes.getTime() && r.inicio < fim.getTime()), series[0][2]);
+    const anteriores = historico.filter(r => r.inicio >= antes.getTime() && r.inicio < fim.getTime());
+    const a = valor(periodo, 'lucro', series[0][2]), b = valor({l: anteriores, de: antes, ate: fim}, 'lucro', series[0][2]);
     const rotulo = perHist === 'Mês' ? 'Lucro x mês anterior' : perHist === 'Semana' ? 'Lucro x semana anterior' : 'Lucro x mesmo dia da semana anterior';
     comparar = html([[rotulo, !b ? 'sem base para comparar' : `${a >= b ? '▲' : '▼'} ${brl(Math.abs(a - b))} (${Math.round(Math.abs(a - b) / Math.abs(b) * 100)}%)`]]);
   }
@@ -1211,6 +1365,32 @@ async function salvarFoto(arquivo) {
   } catch { $('fotoAviso').textContent = 'Não foi possível abrir essa imagem.'; }
 }
 let filtroCarro = 'todos';
+const ehBoleto = g => /^seg\d{6}$/.test(g.id);
+const diasNoMes = m => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
+// Parcela de um dia (aaaa-mm-dd): o mês inteiro soma exatamente o valor da parcela
+function parcelaNoDia(data) {
+  const p = ler('parcela'), m = data.slice(0, 7), atual = new Date().toLocaleDateString('sv').slice(0, 7);
+  if (p?.incluir === false) return 0;
+  const lanc = (ler('gastos') || []).filter(g => g.tipo === 'parcela'), doMes = lanc.filter(g => g.data.startsWith(m));
+  const noDia = doMes.filter(g => g.data === data).reduce((t, g) => t + g.valor, 0);
+  if (!(p?.porMes > 0) || doMes.some(g => /^par\d/.test(g.id)) || (m < atual && noDia)) return noDia;
+  const inicio = lanc.map(g => g.data.slice(0, 7)).sort()[0] || atual;
+  let fim = lanc.map(g => g.data.slice(0, 7)).sort().at(-1) || '';
+  if (p.restantes > 0 && p.venc) {
+    const [a, mm] = p.venc.split('-').map(Number), u = new Date(a, mm - 2 + p.restantes, 1).toLocaleDateString('sv').slice(0, 7);
+    if (u > fim) fim = u;
+  }
+  return m >= inicio && m <= fim ? p.porMes / new Date(+m.slice(0, 4), +m.slice(5), 0).getDate() : noDia;
+}
+// Seguro: boleto do mês dividido pelos dias; meses à frente repetem o último boleto
+function seguroNoDia(data) {
+  const m = data.slice(0, 7), dias = new Date(+m.slice(0, 4), +m.slice(5), 0).getDate();
+  const boletos = (ler('gastos') || []).filter(g => /^seg\d{6}$/.test(g.id)).sort((a, b) => b.data.localeCompare(a.data));
+  const atual = m >= new Date().toLocaleDateString('sv').slice(0, 7);
+  // boleto do mês; senão, o último anterior ou o primeiro que ainda vai vencer
+  const b = boletos.find(g => g.data.startsWith(m)) || (atual && (boletos.find(g => g.data.slice(0, 7) < m) || boletos.at(-1)));
+  return b ? b.valor / dias : 0;
+}
 // aluguel é do alugado; parcela, IPVA e seguro são do próprio; o resto segue o carro usado no dia
 function doFiltro(k, al) {
   if (filtroCarro === 'todos') return true;
@@ -1233,12 +1413,19 @@ function desenharCustos() {
     if (!r.det) antigos = true;
     const d = partes(r);
     const al = alugado(r.inicio);
-    for (const k in d) if (doFiltro(k, al)) soma[k] += d[k] || 0;
+    for (const k in d) if (k !== 'parcela' && k !== 'seguro' && !(k === 'aluguel' && r.params?.tipoAluguel === 'parcela') && doFiltro(k, al)) soma[k] += d[k] || 0;
   });
   const noPeriodo = (l, k) => l.filter(g => g.data >= a && g.data <= b && doFiltro(k || g.tipo, alugado(new Date(g.data + 'T12:00').getTime()))).reduce((t, g) => t + g.valor, 0);
   soma.manut += noPeriodo(manut, 'manut'); soma.limpeza += noPeriodo(limpeza, 'limpeza');
-  TIPOS.forEach(([k]) => soma[k] += noPeriodo(gastos.filter(g => g.tipo === k && foraDoTurno(g))));
-  soma.parcela = (soma.parcela || 0) + noPeriodo(gastos.filter(g => g.tipo === 'parcela' && foraDoTurno(g)));
+  TIPOS.forEach(([k]) => soma[k] += noPeriodo(gastos.filter(g => g.tipo === k && k !== 'parcela' && !ehBoleto(g) && foraDoTurno(g))));
+  // parcela e seguro contam em todos os dias do período, trabalhados ou não
+  soma.parcela = 0;
+  if (filtroCarro !== 'alugado') for (const d = new Date(ini); d < fim; d.setDate(d.getDate() + 1)) {
+    const data = chaveDia(d);
+    soma.parcela += parcelaNoDia(data); soma.seguro += seguroNoDia(data);
+  }
+  const mesRef = chaveDia(Date.now()) >= a && chaveDia(Date.now()) <= b ? chaveDia(Date.now()).slice(0, 7) : a.slice(0, 7);
+  const parcelaMes = Array.from({length: diasNoMes(mesRef)}, (_, i) => parcelaNoDia(`${mesRef}-${String(i + 1).padStart(2, '0')}`)).reduce((t, v) => t + v, 0);
   // IPVA anual dividido pelos dias do período que já passaram
   const dias = Math.max(0, Math.round((Math.min(fim, new Date().setHours(24, 0, 0, 0)) - ini) / 86400000));
   let proprios = 0;
@@ -1247,7 +1434,8 @@ function desenharCustos() {
   $('pizzaSemana').innerHTML = `<div class="par nav-sem"><button data-sem="1" aria-label="Anterior">‹</button>
     <span>${porDia ? dataBr(a) : periodo === 'mes' ? ini.toLocaleDateString('pt-BR', {month:'long', year:'numeric'}) : dataBr(a).slice(0, 5) + ' a ' + dataBr(b).slice(0, 5)}</span>
     <button data-sem="-1" aria-label="Próximo" ${semanaAtras ? '' : 'disabled'}>›</button></div>` + pizza(soma, 'Nenhum custo neste período.', true) +
-    `<p>Combustível, pneus e óleo são estimados pelos km rodados. O IPVA é dividido pelos dias do ano.${antigos ? ' Turnos antigos usam os valores atuais.' : ''}</p>`;
+    (parcelaMes && filtroCarro !== 'alugado' ? `<div class="linha"><span>Parcela do carro no mês</span><b>${brl(parcelaMes)}</b></div>` : '') +
+    `<p>Combustível, pneus e óleo são estimados pelos km rodados. O IPVA é dividido pelos dias do ano. Parcela e seguro são divididos pelos dias do mês.${antigos ? ' Turnos antigos usam os valores atuais.' : ''}</p>`;
 }
 $('pizzaSemana').onclick = e => {
   if (e.target.closest('[data-dobrar]')) { resAberto = !resAberto; const y = scrollY; desenharCustos(); scrollTo(0, y); return; }
@@ -1294,7 +1482,7 @@ function listarArquivo() {
   $('arquivados').innerHTML = '<p>Turnos excluídos ficam aqui por 7 dias. Depois são apagados de vez.</p>' + (arquivo.map(r => {
     const dias = Math.ceil((r.excluidoEm + PRAZO - Date.now()) / 86400000);
     return `<article class="turno"><div class="par"><div><strong>${new Date(r.inicio).toLocaleDateString('pt-BR')}</strong><br>
-      <small>Ganhos ${brl(r.ganhos)} · ${km(r.metros || 0)}<br>Apaga em ${dias} dia(s)</small></div>
+      <small>${esc(veiculoDe(r).nome)} · ${veiculoDe(r).alugado ? 'Alugado' : 'Próprio'}<br>Ganhos ${brl(r.ganhos)} · ${km(r.metros || 0)}<br>Apaga em ${dias} dia(s)</small></div>
       <button data-recuperar="${r.id}">Recuperar</button></div></article>`;
   }).join('') || '<p>Nenhum turno arquivado.</p>');
 }
@@ -1397,7 +1585,14 @@ cadastro('ma', 'manut', () => manut, v => manut = v, true);
 cadastro('li', 'limpeza', () => limpeza, v => limpeza = v, false);
 
 function listarGastos() {
-  $('gaLista').innerHTML = gastos.filter(g => !/^seg\d{6}$/.test(g.id)).map(g => `<div class="linha"><span>${dataBr(g.data)} · ${CATS.find(t => t[0] === g.tipo)?.[1] || 'Outro'}${g.desc ? ' · ' + esc(g.desc) : ''}</span>
+  const atual = chaveDia(Date.now()).slice(0, 7), p = ler('parcela');
+  const meses = p?.incluir === false ? [] : [...new Set(gastos.filter(g => g.tipo === 'parcela').map(g => g.data.slice(0, 7)))].sort().reverse();
+  const linhasParcela = meses.map(m => {
+    const total = Array.from({length: diasNoMes(m)}, (_, i) => parcelaNoDia(`${m}-${String(i + 1).padStart(2, '0')}`)).reduce((t, v) => t + v, 0);
+    const nome = new Date(m + '-01T12:00').toLocaleDateString('pt-BR', {month:'long', year:'numeric'});
+    return `<div class="linha"><span>Parcela do carro · ${nome}</span><b>${brl(total)}</b>${p?.porMes > 0 && m === atual ? '<button type="button" class="texto" data-ed="parcela">Editar</button>' : `<button type="button" class="texto perigo" data-id="par-mes-${m}">Excluir</button>`}</div>`;
+  }).join('');
+  $('gaLista').innerHTML = linhasParcela + gastos.filter(g => !ehBoleto(g) && g.tipo !== 'parcela').map(g => `<div class="linha"><span>${dataBr(g.data)} · ${CATS.find(t => t[0] === g.tipo)?.[1] || 'Outro'}${g.desc ? ' · ' + esc(g.desc) : ''}</span>
     <b>${brl(g.valor)}</b>${g.tipo === 'parcela' || g.tipo === 'aluguel' ? `<button type="button" class="texto" data-ed="${g.tipo}">Editar</button>` : ''}<button class="texto perigo" data-id="${esc(g.id)}">Excluir</button></div>`).join('');
   $('gaVazio').hidden = gastos.some(g => !/^seg\d{6}$/.test(g.id));
   queueMicrotask(desenharCustos); queueMicrotask(desenharAgora);
@@ -1428,7 +1623,7 @@ opcionais.forEach(id => {
 let ultimasMetas;
 function desenharMetas() {
   const hoje = new Date().toLocaleDateString('sv');
-  const atual = turno ? {inicio: turno.inicio, lucro: somaPart(turno) + (turno.total || turno.corridas.reduce((t, v) => t + v, 0)) - custoKm(turno.metros / 1000) - num('outros') - ipvaDia(turno)} : null;
+  const atual = turno ? {inicio: turno.inicio, lucro: somaPart(turno) + (turno.total || turno.corridas.reduce((t, v) => t + v, 0)) - custoKm(turno.metros / 1000) - num('outros') - ipvaDia(turno) - seguroTurno(turno.inicio, trabalhado(turno, turno.pausadoEm || Date.now()))} : null;
   const todos = atual ? [...historico, atual] : historico;
   const novo = [['metaDia','Hoje', 10], ['metaMes','Este mês', 7]].map(([id, nome, n]) => {
     const meta = num(id);
@@ -1499,7 +1694,7 @@ function editarCustos(id) {
   const itens = [['comb','Combustível','Consumo'], ['pneu','Pneus'], ['oleo','Óleo'], ['ipva','IPVA'], ['manut','Manutenção'], ['limpeza','Limpeza'],
     ['seguro','Seguro'], ['pedagio','Pedágio'], ['estac','Estacionamento'], ['multa','Multas'], ['aluguel','Aluguel ou Próprio'], ['outros','Outros','Abastecer']];
   $('resumo').innerHTML = `<h2>Custos deste turno</h2><p>${new Date(r.inicio).toLocaleDateString('pt-BR')} · ${km(r.metros || 0)}. A mudança vale só para este turno. Não repita aqui o que já lançou na aba Custos.</p>
-    <div class="tiles">${itens.map(([k, n, icone]) => `<button type="button" data-item="${k}" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="${paineis.find(x => x[0] === (icone || n))[1]}"/></svg>${n}<small></small></button>`).join('')}</div>
+    <div class="tiles">${itens.filter(([k]) => !veiculoDe(r).alugado || !['pneu','oleo','ipva'].includes(k)).map(([k, n, icone]) => `<button type="button" data-item="${k}" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="${paineis.find(x => x[0] === (icone || n))[1]}"/></svg>${n}<small></small></button>`).join('')}</div>
     <div id="campoTurno"></div><div class="atualizado" id="totalTurno" role="status"></div>
     <p><button class="principal" data-salvar style="width:100%">Salvar</button></p><button class="texto" data-fechar style="width:100%">Cancelar</button>`;
   const soma = () => Object.values(det).reduce((t, v) => t + (v || 0), 0);
@@ -1669,7 +1864,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (b.dataset.aba === 'reservas') desenharReservas();
   if (b.dataset.aba === 'custos') { statusOleo(); verSeguro(); }
   if (b.dataset.aba === 'avisos') verAvisos();
-  completar(); desligados.clear(); semResDe.clear(); desenharAgora(); desenharCustos();   // atualiza a semana se o dia mudou
+  completar(); desligados.clear(); semResDe.clear(); foraHist.clear(); desenharAgora(); desenharCustos();   // atualiza a semana se o dia mudou
   $('acoes').hidden = b.dataset.aba !== 'turno';
 });
 
@@ -1696,7 +1891,7 @@ function gravarBoleto(mes, valor, dia) {
   const id = 'seg' + mes.replace('-', ''), ultimo = new Date(+mes.slice(0, 4), +mes.slice(5), 0).getDate();
   gastos = gastos.filter(g => g.id !== id);
   if (valor > 0) gastos.unshift({id, tipo: 'seguro', data: `${mes}-${String(Math.min(dia, ultimo)).padStart(2, '0')}`, valor, desc: 'Boleto'});
-  gravar('gastos', gastos); listarGastos();
+  gravar('gastos', gastos); completar(); listar(); listarGastos();
 }
 const ultimoBoleto = () => gastos.filter(g => /^seg\d{6}$/.test(g.id)).sort((a, b) => b.data.localeCompare(a.data))[0];
 function verSeguro() {
@@ -1979,19 +2174,25 @@ function htmlResumo() {
   const l = doPeriodo(), reais = historico.filter(r => !r.simulado), porDia = perHist === 'Dia';
   const div = perHist === 'Média' ? l.length || 1 : 1;
   const s = f => l.reduce((t, r) => t + (f(r) || 0), 0) / div;
-  const g = s(r => r.ganhos), lu = s(x => lucroDe(x)), m = s(r => r.metros), t = s(r => r.tempo);
+  const g = s(r => r.ganhos), lu = s(x => lucroDe(x)) - ajusteFixos(l, ...intervalo()) / div, m = s(r => r.metros), t = s(r => r.tempo);
   const tr = totaisReserva();
   const por = (v, q) => q ? brl(v / q) : '—';
   return `<div class="sub periodos">${['Ontem','Hoje','Semana','Mês','Média','Dia'].map(n => `<button data-ph="${n}" aria-pressed="${n === perHist}">${n}</button>`).join('')}</div>
     ${['Semana','Mês','Média'].includes(perHist) ? `<div class="cal">${setas('data-hn', rotuloPeriodo(perHist, intervalo()[0]), desloc >= 0)}</div>` : ''}
     ${porDia ? calendario(new Set(reais.map(r => chaveDia(r.inicio)))) : ''}
     <div class="hx m5">${cartaoLucro(porDia ? (l.length ? 'Lucro em ' : 'Sem turnos em ') + diaSel.split('-').reverse().join('/') : perHist === 'Média' ? 'Média por turno da semana' : 'Lucro', g, tr.lucroCom, tr.res)}</div>${caixaReserva(tr.lucroCom, tr.res)}
+    ${ler('parcela')?.porMes > 0 ? `<button type="button" class="incluir-res" role="switch" data-parc aria-checked="${parcelaLigada()}" aria-label="Incluir parcela do carro"><span>Parcela do carro <b>${brl(fixosEntre(...intervalo()).parcela / div)}</b></span><span class="chave"><i></i></span></button>` : ''}
     <details class="dobra" ${abertas.det ? 'open' : ''}><summary>Detalhes</summary><div class="hg">${[
       ['Turnos', l.length], ['Tempo', duracao(t)], ['Pausa', duracao(s(r => r.fim - r.inicio - r.tempo))], ['Distância', km(m)],
       ['Corridas', Math.round(s(r => r.corridas?.length))], ['Ganho por km', por(g, m / 1000)], ['Lucro por km', por(lu, m / 1000)],
       ['Ganho por hora', por(g, t / 3600000)], ['Lucro por hora', por(lu, t / 3600000)], ['Valor de reserva', brl(s(r => reserva(r).total))]].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('')}</div></details>`;
 }
 topo.onclick = e => {
+  if (e.target.closest('[data-parc]')) {
+    gravar('parcela', {...ler('parcela'), incluir: !parcelaLigada()});
+    lancarParcelas(); completar(); listarGastos(); listar(); desenharCustos(); desenharAgora(); if (turno) atualizar();
+    return;
+  }
   const chaveRes = e.target.closest('[data-semres]');
   if (chaveRes) { alternarReservas(chaveRes.dataset.semres); return; }
   const {ph, dia, mes} = e.target.dataset;
@@ -2074,7 +2275,7 @@ $('resTela').addEventListener('click', e => {
   const reais = () => historico.filter(r => !r.simulado);
   const horas = r => (r.tempo || 0) / 3600000;
   const agora = () => turno && {inicio: turno.inicio, tempo: (turno.pausadoEm || Date.now()) - turno.inicio - (turno.pausado || 0),
-    lucro: somaPart(turno) + (turno.total || (turno.corridas || []).reduce((t, v) => t + v, 0)) - custoKm(turno.metros / 1000) - num('outros') - ipvaDia(turno)};
+    lucro: somaPart(turno) + (turno.total || (turno.corridas || []).reduce((t, v) => t + v, 0)) - custoKm(turno.metros / 1000) - num('outros') - ipvaDia(turno) - seguroTurno(turno.inicio, trabalhado(turno, turno.pausadoEm || Date.now()))};
   const media = () => { const l = reais().filter(r => r.tempo > 0), h = l.reduce((t, r) => t + horas(r), 0); return h ? l.reduce((t, r) => t + lucroR(r), 0) / h : 0; };
   const campo = (id, nome) => `<label style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0">${nome}<input id="${id}" type="number" min="0" inputmode="decimal" style="width:8rem"></label>`;
   const bloco = (pai, titulo, corpo) => { const d = novo('details', `<summary>${titulo}</summary>${corpo}`, 'dobra'); pai.append(d); return d; };
@@ -2497,7 +2698,7 @@ button.seta svg{transition:transform .4s var(--mola)}
   if (mudou) gravar('gastos', gastos);
   historico.forEach(x => {
     const d = chaveDia(x.inicio), tem = f => gastos.some(g => g.data === d && f(g.id));
-    if (x.params || !(x.det?.aluguel > 0) || x.det.parcela || !tem(i => i.startsWith('alup')) || tem(i => i.startsWith('alu') && !i.startsWith('alup'))) return;
+    if (x.params || x.veicManual || !(x.det?.aluguel > 0) || x.det.parcela || !tem(i => i.startsWith('alup')) || tem(i => i.startsWith('alu') && !i.startsWith('alup'))) return;
     x.det.parcela = x.det.aluguel; x.det.aluguel = 0; mudou = true;
   });
   if (mudou) gravar('historico', historico);
@@ -2805,7 +3006,67 @@ button.seta svg{transition:transform .4s var(--mola)}
   VALORES.push('modelos');
   const proprios = () => { const l = [...new Set([...(ler('modelos') || []), nomeMeu()])]; gravar('modelos', l); return l; };
   const alugados = () => [...new Map(alugueis().map(c => [c.nome ? c.nome.toLowerCase() : c.id, c])).values()];
-  const item = (v, nome, tipo, ativo) => `<button type="button" data-v="${esc(v)}" aria-pressed="${ativo}"><b>${esc(nome)}</b><small>${tipo}</small></button>`;
+  const item = (v, nome, tipo, ativo) => `<div class="veic-linha"><button type="button" data-v="${esc(v)}" aria-pressed="${ativo}"><b>${esc(nome)}</b><small>${tipo}</small></button>
+    <button type="button" class="texto" data-veic-ed="${esc(v)}" aria-label="Editar ${esc(nome)}">Editar</button><button type="button" class="texto perigo" data-veic-ex="${esc(v)}" aria-label="Excluir ${esc(nome)}">Excluir</button></div>`;
+  const chaveAl = c => c.nome ? c.nome.toLowerCase() : c.id;
+  const repintar = () => {
+    const nome = alugado() ? aluguelEm()?.nome || 'Carro alugado' : nomeMeu();
+    document.querySelectorAll('#veicAtual b,#veicTurno b').forEach(x => x.textContent = nome);
+    completar(); verAlugueis(); listarGastos(); desenharAgora(); desenharCustos(); if (turno) atualizar();
+    document.dispatchEvent(new Event('prefs'));
+  };
+  function mexerVeiculo(v, excluir) {
+    const proprio = v.startsWith('p:'), al = proprio ? null : alugados().find(c => c.id === v);
+    const nome = proprio ? v.slice(2) : al.nome || 'Carro alugado';
+    const voltar = '<button type="button" class="texto" data-voltar>Voltar</button>';
+    if (excluir && proprio && proprios().length < 2) {
+      menu.innerHTML = `<b>Excluir ${esc(nome)}</b><p>Este é o seu único veículo próprio. Use Editar para mudar o nome ou adicione outro antes de excluir.</p>${voltar}`;
+    } else if (excluir) {
+      menu.innerHTML = `<b>Excluir ${esc(nome)}?</b><p>Os turnos e lançamentos já feitos continuam no histórico.${proprio ? ' A parcela cadastrada não é apagada.' : ' O aluguel deixa de ser cobrado.'}</p><button type="button" class="principal" data-confirmar>Sim, excluir</button>${voltar}`;
+    } else {
+      menu.innerHTML = `<b>Editar veículo</b><label class="linha"><span>Nome</span><input type="text" id="veicNome" maxlength="40" value="${esc(al ? al.nome || '' : nome)}"></label>
+        ${al ? `<label class="linha"><span>Valor por ${al.modo === 'mes' ? 'mês' : 'dia'} (R$)</span><input type="number" id="veicValor" inputmode="decimal" min="0" step="0.01" value="${al.valor}"></label>` : ''}
+        <p id="veicAviso" role="status"></p><button type="button" class="principal" data-guardar>Salvar</button>${voltar}`;
+    }
+    menu.querySelector('[data-voltar]').onclick = e => { e.stopPropagation(); abrir(); };
+    const ok = menu.querySelector('[data-confirmar]'), salvar = menu.querySelector('[data-guardar]');
+    if (ok) ok.onclick = e => {
+      e.stopPropagation();
+      if (proprio) {
+        const resto = proprios().filter(n => n !== nome);
+        gravar('modelos', resto);
+        if (nomeMeu() === nome) gravar('carroNome', resto[0]);
+      } else {
+        const fora = alugueis().filter(c => chaveAl(c) === chaveAl(al)).map(c => c.id);
+        gravar('alugueis', alugueis().filter(c => !fora.includes(c.id)));
+        if (fora.includes(ler('aluguelCfg')?.id)) gravar('aluguelCfg', null);
+        gravar('carroLog', (ler('carroLog') || []).filter(x => !fora.includes(x.id)));
+      }
+      repintar(); abrir();
+    };
+    if (salvar) salvar.onclick = e => {
+      e.stopPropagation();
+      const novoNome = $('veicNome').value.trim(), outros = proprio ? proprios() : alugados().filter(c => c.id !== v).map(c => c.nome || '');
+      if (!novoNome) return $('veicAviso').textContent = 'Informe o nome.';
+      if (novoNome.toLowerCase() !== nome.toLowerCase() && outros.some(n => n.toLowerCase() === novoNome.toLowerCase())) return $('veicAviso').textContent = 'Já existe um veículo com esse nome.';
+      if (proprio) {
+        const eraMeu = nomeMeu() === nome, p = ler('parcela');
+        gravar('modelos', proprios().map(n => n === nome ? novoNome : n));
+        if (eraMeu) gravar('carroNome', novoNome);
+        if (p?.nome === nome) gravar('parcela', {...p, nome: novoNome});
+      } else {
+        const valor = parseFloat($('veicValor').value);
+        if (!(valor > 0)) return $('veicAviso').textContent = 'Informe o valor.';
+        const muda = c => chaveAl(c) === chaveAl(al) ? {...c, nome: novoNome, ...(c.id === al.id && {valor})} : c;
+        gravar('alugueis', alugueis().map(muda));
+        const cfg = ler('aluguelCfg');
+        if (cfg && chaveAl(cfg) === chaveAl(al)) gravar('aluguelCfg', muda(cfg));
+      }
+      historico.forEach(x => { if (x.veiculo && x.veiculo.alugado === !proprio && x.veiculo.nome === nome) x.veiculo.nome = novoNome; });
+      gravar('historico', historico);
+      repintar(); abrir();
+    };
+  }
   const abrir = () => {
     const al = alugado(), atual = al ? aluguelEm()?.id : nomeMeu();
     menu.innerHTML = '<b>Seus veículos</b>' + proprios().map(n => item('p:' + n, n, 'Próprio', !al && n === atual)).join('') +
@@ -2828,6 +3089,8 @@ button.seta svg{transition:transform .4s var(--mola)}
     }, 100);
   }, true);
   menu.onclick = e => {
+    const ed = e.target.closest('[data-veic-ed],[data-veic-ex]');
+    if (ed) { e.stopPropagation(); return mexerVeiculo(ed.dataset.veicEd ?? ed.dataset.veicEx, 'veicEx' in ed.dataset); }
     const v = e.target.closest('[data-v]')?.dataset.v;
     if (v === 'novo') adicionando = true;
     if (v?.startsWith('p:')) {
@@ -2860,7 +3123,7 @@ button.seta svg{transition:transform .4s var(--mola)}
   // Histórico: caixinha "Detalhar custos" com uma cor para cada item
   const CORES = {comb:'#4fd1de', parcela:'#b8e986', pneu:'#c4b0ff', oleo:'#ff9f43', ipva:'#8bb8ff', resManut:'#f29be0', aluguel:'#f4e8c1', outros:'#b7c4c0'};
   const marcados = new Set();
-  const itens = (lista, div) => {
+  const itens = (lista, div, doResumo) => {
     const soma = {}, res = {pneu: 0, oleo: 0, ipva: 0, resManut: 0};
     lista.forEach(r => {
       const d = {...partes(r)};
@@ -2870,6 +3133,8 @@ button.seta svg{transition:transform .4s var(--mola)}
       res.pneu += x.pneu / div; res.oleo += x.oleo / div; res.ipva += x.ipva / div; res.resManut += x.manut / div;
     });
     Object.assign(soma, res);
+    if (doResumo) { const f = fixosEntre(...intervalo()); soma.parcela = f.parcela / div; soma.seguro = f.seguro / div; soma.aluguel = f.aluguel / div; }
+    else if (!lista.every(contaParcela)) soma.parcela = 0;
     return CATS.filter(([k], i) => soma[k] > 0 || ['comb','pneu','oleo','ipva'].includes(k) && CATS.findIndex(c => c[0] === k) === i)
       .map(([k, n]) => ({k, n, v: soma[k] || 0, cor: CORES[k] || '#d9d9d9'}));
   };
@@ -2878,20 +3143,50 @@ button.seta svg{transition:transform .4s var(--mola)}
     caixa.innerHTML = `<label class="det-marca"><input type="checkbox"${marcados.has(chave) ? ' checked' : ''}>Detalhar custos</label><div class="det-lista"></div>`;
     alvo.append(caixa);
     const pintar = () => {
-      const on = marcados.has(chave), l = on ? itens(lista, div) : [];
-      caixa.lastChild.innerHTML = l.map(i => `<div class="det-item"><span><i style="background:${i.cor}"></i>${i.n}</span><b>${brl(i.v)}</b></div>`).join('');
+      const geral = chave === 'resumo' || chave === 'graf';
+      const on = marcados.has(chave), soAlugado = lista.length && lista.every(r => veiculoDe(r).alugado);
+      const l = (on ? itens(lista, div, geral) : []).filter(i => !soAlugado || !['pneu','oleo','ipva'].includes(i.k));
+      const fora = on && foraHist.get(chave) || new Set(), riscados = l.filter(i => fora.has(i.k) && i.v >= 0.005);
+      const tira = riscados.reduce((t, i) => t + i.v, 0);
+      const tiraRes = riscados.filter(i => ['pneu','oleo','ipva','resManut'].includes(i.k)).reduce((t, i) => t + i.v, 0);
+      caixa.lastChild.innerHTML = l.map(i => `<button type="button" class="det-item" data-det="${i.k}" aria-pressed="${!fora.has(i.k)}"><span><i style="background:${i.cor}"></i><span class="nome">${i.n}</span></span><b>${brl(i.v)}</b></button>`).join('');
+      const divisao = alvo.querySelector('.divisao');
+      if (divisao) {
+        const g = +divisao.dataset.g, lc = +divisao.dataset.l + tira, res = Math.max(0, +divisao.dataset.r - tiraRes);
+        const novo = document.createElement('div'); novo.innerHTML = cartaoLucro('', g, lc, res, chave);
+        for (const q of ['.valor', '.divisao', '.m-linha b']) alvo.querySelectorAll(q).forEach((el, n) => {
+          const fonte = novo.querySelectorAll(q)[n]; if (!fonte) return;
+          el.innerHTML = fonte.innerHTML; // os valores de base continuam guardados no elemento
+        });
+        const chaveRes = alvo.querySelector('.incluir-res[data-semres] b'); if (chaveRes) chaveRes.textContent = brl(res);
+      }
+      if (riscados.length) {
+        const lista_ = riscados.map(i => i.n === 'IPVA' ? i.n : i.n.toLowerCase());
+        const nomes = lista_.length > 1 ? lista_.slice(0, -1).join(', ') + ' e ' + lista_.at(-1) : lista_[0];
+        const ganho = lista.reduce((t, r) => t + r.ganhos, 0) / div;
+        const custos = l.reduce((t, i) => t + (fora.has(i.k) ? 0 : i.v), 0);
+        caixa.lastChild.insertAdjacentHTML('beforeend', `<div class="det-aviso" role="status">Lucro atualizado: <b>${brl(ganho - custos)}</b><small>Levando em consideração a exclusão dos custos de ${nomes}.</small></div>`);
+      }
       if (!comBarra) return;
       const barra = alvo.querySelector('.divisao'); if (!barra) return;
       alvo.querySelector('.barra-det')?.remove();
       barra.hidden = on;
-      const lucro = lista.reduce((t, r) => t + (r.lucro ?? r.ganhos - r.custo), 0) / div;
+      const lucro = (lista.reduce((t, r) => t + lucroBase(r), 0) - (geral ? ajusteFixos(lista, ...intervalo()) : 0)) / div;
       barra.classList.toggle('perda', lucro < 0);
       if (!on) return;
-      const todos = [...(lucro > 0 ? [{n: 'Lucro', v: lucro, cor: '#3ddc84'}] : []), ...l];
+      const todos = [...(lucro + tira > 0 ? [{n: 'Lucro', v: lucro + tira, cor: '#3ddc84'}] : []), ...l.filter(i => !fora.has(i.k))];
       const total = todos.reduce((t, i) => t + i.v, 0) || 1;
       barra.insertAdjacentHTML('afterend', `<div class="barra-det${lucro < 0 ? ' perda' : ''}" aria-hidden="true">${todos.map(i => `<i style="width:${i.v / total * 100}%;background:${i.cor}"></i>`).join('')}</div>`);
     };
-    caixa.querySelector('input').onchange = e => { e.target.checked ? marcados.add(chave) : marcados.delete(chave); pintar(); };
+    caixa.querySelector('input').onchange = e => { if (e.target.checked) marcados.add(chave); else { marcados.delete(chave); foraHist.delete(chave); } pintar(); };
+    caixa.lastChild.onclick = e => {
+      const k = e.target.closest('[data-det]')?.dataset.det;
+      if (!k) return;
+      e.stopPropagation();
+      const fora = foraHist.get(chave) || new Set();
+      fora.has(k) ? fora.delete(k) : fora.add(k);
+      foraHist.set(chave, fora); pintar();
+    };
     pintar();
   };
   const injetar = () => {
@@ -2928,6 +3223,30 @@ button.seta svg{transition:transform .4s var(--mola)}
 #aba-hist .hx .valor strong,#aba-hist .hx .valor strong.neg,#historico .m5 .valor strong,#historico .m5 .valor strong.neg{color:#fff!important}
 #aba-hist .hx .p-res,#historico .m5 .p-res{background:#f4c04e!important}
 #aba-hist .m5 .divisao.sem .p-res{opacity:.45}
+</style>
+<style>
+#veicMenu .veic-linha{display:flex;align-items:center;gap:6px;margin-top:8px}
+#veicMenu .veic-linha button{margin:0;width:auto;min-height:44px}
+#veicMenu .veic-linha [data-v]{flex:1;min-width:0}
+#veicMenu .veic-linha .texto{flex:none;padding:0 4px;font-size:.85rem}
+#veicMenu input{width:150px}
+</style>
+<style>
+.det-item{width:100%;min-height:36px;margin:0;background:none!important;border:0;border-radius:0;color:inherit!important;font-family:inherit;font-weight:400;align-items:center;padding:3px 0!important}
+.det-item[aria-pressed=false] .nome{text-decoration:line-through}
+.det-item[aria-pressed=false] .nome,.det-item[aria-pressed=false] b{opacity:.45}
+.det-aviso{margin-top:8px;font-size:.85rem}.det-aviso small{display:block;opacity:.8}
+</style>
+<style>
+.veic-turno{margin-bottom:8px}.veic-turno small{display:block;opacity:.8}
+</style>
+<style>
+.troca-carro{display:block;min-height:36px;padding:0!important;text-decoration:underline;color:inherit!important}
+#pizzaAgora .troca-carro{color:var(--cor)!important;display:inline-block}
+#carroTurnoTela{width:min(360px,92vw);border:0;border-radius:22px;padding:20px;background:var(--sup);color:var(--txt)}#carroTurnoTela::backdrop{background:#0009}
+#carroTurnoTela button{width:100%;margin-top:8px}#carroNovo label{display:block;margin-top:10px}#carroNovo input{display:block;width:100%;box-sizing:border-box;text-align:left}#carroTurnoTela [hidden]{display:none}
+#carroTurnoTela button[aria-pressed=true]{background:var(--cor);color:var(--sobre)}
+.veic-turno .troca-carro{display:block;width:auto;min-height:28px!important;margin:0!important;padding:2px 0!important;line-height:1.2;text-align:left}.veic-turno small{display:block;margin:0;color:inherit!important;opacity:.85}
 </style>
 </body>
 </html>
