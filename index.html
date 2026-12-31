@@ -109,6 +109,7 @@ h3{font-size:1.05rem;margin:22px 0 4px}
   <input id="total" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Substitui a soma das corridas" style="width:100%">
   <button id="lerPrint" style="width:100%;margin-top:10px">Ler print da corrida</button>
   <input id="foto" type="file" accept="image/*" hidden>
+  <button id="verCorridas" style="width:100%">Ver corridas</button>
   <div class="par"><button id="desfazer" class="texto">Remover última</button><button id="simular" class="texto">Simular percurso</button></div>
  </section>
  <h3>Metas de lucro</h3><div id="metas"></div><details><summary>Definir metas</summary><label>Meta diária (R$)<input id="metaDia" type="number" inputmode="decimal" min="0" step="any"></label><label>Meta mensal (R$)<input id="metaMes" type="number" inputmode="decimal" min="0" step="any"></label></details>
@@ -413,6 +414,7 @@ function listar() {
         ${bloco('volante', 'Corridas', r.total && !r.corridas.length ? '—' : r.corridas?.length ?? '—')}
         ${bloco('pause', 'Pausa', duracao(r.fim - r.inicio - r.tempo))}</div>
       <button class="texto" data-total="${r.id}">Informar total da Uber</button>
+      <button class="texto" data-custos="${r.id}">Editar custos</button>
       <button class="texto perigo" data-excluir="${r.id}">Excluir turno</button>
     </article>`;
   }).join('') || '<p>Nenhum turno finalizado ainda.</p>');
@@ -785,6 +787,8 @@ function listarArquivo() {
 }
 
 $('historico').onclick = e => {
+  const idCustos = e.target.closest('[data-custos]')?.dataset.custos;
+  if (idCustos) return editarCustos(idCustos);
   const alvo = historico.find(x => x.id === e.target.closest('[data-total]')?.dataset.total);
   if (alvo) return confirmar(`Informe os ganhos do turno de ${new Date(alvo.inicio).toLocaleDateString('pt-BR')}. O valor substitui o atual (${brl(alvo.ganhos)}).`, () => {
     const v = num('novoTotal');
@@ -946,6 +950,44 @@ $('abLista').onclick = e => {
 };
 listarAbast();
 queueMicrotask(desenharMetas);
+
+// Corridas do turno em andamento: ver, editar e excluir
+function telaCorridas() {
+  if (!turno) return;
+  $('resumo').innerHTML = `<h2>Corridas do turno</h2>` + (turno.total ? `<p>O total informado da Uber (${brl(turno.total)}) vale no lugar da soma das corridas.</p>` : '') +
+    (turno.corridas.map((v, i) => `<div class="linha"><span>Corrida ${i + 1}</span><input type="number" inputmode="decimal" min="0" step="0.01" data-i="${i}" value="${v.toFixed(2)}" style="width:110px"><button class="texto perigo" data-x="${i}">Excluir</button></div>`).join('') || '<p>Nenhuma corrida registrada.</p>') +
+    `<p>Soma: <b>${brl(turno.corridas.reduce((t, v) => t + v, 0))}</b></p><button class="principal" data-fechar style="width:100%">Fechar</button>`;
+  const salvar = () => { gravar('turno', turno); atualizar(); telaCorridas(); };
+  $('resumo').querySelectorAll('[data-i]').forEach(c => c.onchange = () => {
+    const v = Number(c.value);
+    if (v > 0) turno.corridas[c.dataset.i] = v;
+    salvar();
+  });
+  $('resumo').querySelectorAll('[data-x]').forEach(b => b.onclick = () => confirmar('Excluir esta corrida?', () => { turno.corridas.splice(Number(b.dataset.x), 1); salvar(); }));
+  $('resumo').querySelector('[data-fechar]').onclick = () => $('resumo').hidden = true;
+  $('resumo').hidden = false;
+}
+$('verCorridas').onclick = telaCorridas;
+
+// Custos de um único turno salvo: não mexe nos outros nem na configuração
+function editarCustos(id) {
+  const r = historico.find(x => x.id === id), d = partes(r);
+  const nomes = CATS.filter(([k]) => k in {comb:1, pneu:1, oleo:1, ipva:1, outros:1});
+  $('resumo').innerHTML = `<h2>Custos deste turno</h2><p>${new Date(r.inicio).toLocaleDateString('pt-BR')}. A mudança vale só para este turno.</p>` +
+    nomes.map(([k, n]) => `<label class="linha"><span>${n} (R$)</span><input type="number" inputmode="decimal" min="0" step="0.01" data-k="${k}" value="${(d[k] || 0).toFixed(2)}" style="width:120px"></label>`).join('') +
+    `<p><button class="principal" data-salvar style="width:100%">Salvar</button></p><button class="texto" data-fechar style="width:100%">Cancelar</button>`;
+  $('resumo').querySelector('[data-salvar]').onclick = () => {
+    const det = {};
+    $('resumo').querySelectorAll('[data-k]').forEach(c => det[c.dataset.k] = Math.max(0, Number(c.value) || 0));
+    const custo = Object.values(det).reduce((t, v) => t + v, 0);
+    Object.assign(r, {det, custo, lucro: r.ganhos - custo});
+    gravar('historico', historico);
+    $('resumo').hidden = true;
+    listar(); desenharCustos(); desenharAgora();
+  };
+  $('resumo').querySelector('[data-fechar]').onclick = () => $('resumo').hidden = true;
+  $('resumo').hidden = false;
+}
 
 // Backup: todos os dados salvos no aparelho (o turno em andamento fica de fora)
 const LISTAS = ['historico','arquivo','manut','limpeza','gastos','abast'];

@@ -14,7 +14,7 @@ public class TurnoService extends Service implements LocationListener {
   private final Handler relogio = new Handler(Looper.getMainLooper());
   private WindowManager wm;
   private LinearLayout barra, caixa;
-  private TextView texto;
+  private TextView texto, oferta;
   private View olho;
   private Location ultima;
   private JSONObject estado = new JSONObject();
@@ -91,6 +91,9 @@ public class TurnoService extends Service implements LocationListener {
     texto.setText("Custos " + String.format(br, "R$ %.2f", custo) + " | Ganhos "
         + (oculto ? "R$ •••" : String.format(br, "R$ %.2f", estado.optDouble("ganhos", 0) + pend)));
     olho.invalidate();
+    float v = prefs(this).getFloat("oferta", 0), k = prefs(this).getFloat("ofertaKm", 0);
+    oferta.setVisibility(v > 0 ? View.VISIBLE : View.GONE);
+    if (v > 0) oferta.setText(String.format(br, "R$ %.2f/km ✓", v / k));
   }
 
   private void criar() {
@@ -122,7 +125,13 @@ public class TurnoService extends Service implements LocationListener {
     TextView mais = rotulo("+");
     mais.setTextSize(24);
     mais.setOnClickListener(v -> pedirValor());
-    barra.addView(texto); barra.addView(olho, dp(44), dp(44)); barra.addView(mais);
+    oferta = rotulo("");
+    oferta.setTextColor(0xFF7CF0B0);
+    oferta.setOnClickListener(o -> {
+      float v = prefs(this).getFloat("oferta", 0);
+      if (v > 0) { somarCorrida(this, v); prefs(this).edit().remove("oferta").apply(); Toast.makeText(this, "Corrida adicionada", Toast.LENGTH_SHORT).show(); mostrar(); }
+    });
+    barra.addView(oferta); barra.addView(texto); barra.addView(olho, dp(44), dp(44)); barra.addView(mais);
     wm.addView(barra, lp);
   }
 

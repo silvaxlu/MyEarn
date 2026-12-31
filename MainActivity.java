@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
     }
     @JavascriptInterface public void pararServico() {
       stopService(new Intent(MainActivity.this, TurnoService.class));
-      TurnoService.prefs(MainActivity.this).edit().remove("metros").remove("rapidas").remove("estado").apply();
+      TurnoService.prefs(MainActivity.this).edit().remove("metros").remove("rapidas").remove("estado").remove("oferta").remove("ofertaKm").apply();
     }
     @JavascriptInterface public double metros() { return TurnoService.tirarMetros(MainActivity.this); }
     @JavascriptInterface public String corridas() { return TurnoService.tirarCorridas(MainActivity.this); }
