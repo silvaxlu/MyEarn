@@ -16,6 +16,10 @@ public class TurnoService extends Service implements LocationListener {
   private LinearLayout barra, caixa;
   private TextView texto, oferta;
   private View olho;
+  private ImageView bolha;
+  private String ultimoAviso = "";
+  static final String ALTERNAR = "alternarWidget";
+  static boolean widgetLigado(Context c) { return prefs(c).getBoolean("widget", true); }
   private Location ultima;
   private JSONObject estado = new JSONObject();
 
@@ -38,16 +42,30 @@ public class TurnoService extends Service implements LocationListener {
     super.onCreate();
     if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager.class)
         .createNotificationChannel(new NotificationChannel("turno", "Turno", NotificationManager.IMPORTANCE_LOW));
-    Notification.Builder n = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "turno") : new Notification.Builder(this);
-    startForeground(1, n.setSmallIcon(android.R.drawable.ic_menu_mylocation).setContentTitle("Turno em andamento")
-        .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
+    startForeground(1, aviso("Iniciando o turno…"));
     try { getSystemService(LocationManager.class).requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000, 5, this); }
     catch (SecurityException e) { stopSelf(); }
     wm = getSystemService(WindowManager.class);
     relogio.post(new Runnable() { public void run() { mostrar(); relogio.postDelayed(this, 1000); } });
   }
 
+  private Notification aviso(String corpo) {
+    Notification.Builder n = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "turno") : new Notification.Builder(this);
+    PendingIntent abrir = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+    PendingIntent alternar = PendingIntent.getService(this, 1, new Intent(this, TurnoService.class).setAction(ALTERNAR), PendingIntent.FLAG_IMMUTABLE);
+    if (Build.VERSION.SDK_INT >= 31) n.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+    return n.setSmallIcon(R.drawable.icone_aviso).setContentTitle("MyEarn em execução")
+        .setContentText(corpo.replace("\n", "  •  ")).setStyle(new Notification.BigTextStyle().bigText(corpo))
+        .setContentIntent(abrir).setOngoing(true).setOnlyAlertOnce(true)
+        .addAction(new Notification.Action.Builder(null, widgetLigado(this) ? "Desativar widget" : "Ativar widget", alternar).build())
+        .build();
+  }
+
   @Override public int onStartCommand(Intent i, int f, int id) {
+    if (i != null && ALTERNAR.equals(i.getAction())) {
+      prefs(this).edit().putBoolean("widget", !widgetLigado(this)).putBoolean("mini", false).apply();
+      ultimoAviso = "";
+    }
     String s = i != null ? i.getStringExtra("estado") : null;
     if (s != null) prefs(this).edit().putString("estado", s).apply();
     try { estado = new JSONObject(prefs(this).getString("estado", "{}")); } catch (JSONException e) { }
@@ -85,15 +103,26 @@ public class TurnoService extends Service implements LocationListener {
   }
 
   private void mostrar() {
-    if (!Settings.canDrawOverlays(this) || MainActivity.visivel) { fechar(); return; }
-    if (barra == null) criar();
     double pend = 0;
     try { JSONArray a = new JSONArray(prefs(this).getString("rapidas", "[]")); for (int i = 0; i < a.length(); i++) pend += a.getDouble(i); }
     catch (JSONException e) { }
-    double custo = (estado.optDouble("metros", 0) + prefs(this).getFloat("metros", 0)) / 1000 * estado.optDouble("porKm", 0) + estado.optDouble("fixo", 0);
+    double km = (estado.optDouble("metros", 0) + prefs(this).getFloat("metros", 0)) / 1000;
+    double custo = km * estado.optDouble("porKm", 0) + estado.optDouble("fixo", 0);
+    double ganhos = estado.optDouble("ganhos", 0) + pend;
     boolean oculto = prefs(this).getBoolean("oculto", false);
     Locale br = new Locale("pt", "BR");
-    texto.setText("Ganhos  " + (oculto ? "R$ •••" : String.format(br, "R$ %.2f", estado.optDouble("ganhos", 0) + pend))
+    String porKm = oculto ? "R$ •••" : km >= 0.1 ? String.format(br, "R$ %.2f", ganhos / km) : "—";
+    String resumo = String.format(br, "%.1f km rodados\nCustos R$ %.2f\nGanho por km %s\nLucro %s", km, custo, porKm,
+        oculto ? "R$ •••" : String.format(br, "R$ %.2f", ganhos - custo));
+    if (!resumo.equals(ultimoAviso)) {
+      ultimoAviso = resumo;
+      getSystemService(NotificationManager.class).notify(1, aviso(resumo));
+    }
+    if (!Settings.canDrawOverlays(this) || MainActivity.visivel || !widgetLigado(this)) { fechar(); return; }
+    if (prefs(this).getBoolean("mini", false)) { fecharBarra(); mostrarBolha(); return; }
+    fecharBolha();
+    if (barra == null) criar();
+    texto.setText("Ganhos  " + (oculto ? "R$ •••" : String.format(br, "R$ %.2f", ganhos))
         + "\nCustos  " + String.format(br, "R$ %.2f", custo));
     olho.invalidate();
     float v = prefs(this).getFloat("oferta", 0), k = prefs(this).getFloat("ofertaKm", 0);
@@ -140,9 +169,29 @@ public class TurnoService extends Service implements LocationListener {
       if (v > 0) { somarCorrida(this, v); prefs(this).edit().remove("oferta").apply(); Toast.makeText(this, "Corrida adicionada", Toast.LENGTH_SHORT).show(); mostrar(); }
     });
     LinearLayout.LayoutParams lo = new LinearLayout.LayoutParams(-2, -2); lo.bottomMargin = dp(6);
-    barra.addView(oferta, lo); linha.addView(texto); linha.addView(olho, dp(44), dp(44)); linha.addView(mais, dp(44), dp(44)); barra.addView(linha, -2, -2);
+    barra.addView(oferta, lo); linha.addView(texto); linha.addView(olho, dp(44), dp(44)); linha.addView(mais, dp(44), dp(44));
+    TextView menos = rotulo("–"), sair = rotulo("✕");
+    menos.setGravity(Gravity.CENTER); sair.setGravity(Gravity.CENTER); menos.setTextSize(22); menos.setPadding(0, 0, 0, 0); sair.setPadding(0, 0, 0, 0);
+    menos.setContentDescription("Ocultar widget"); sair.setContentDescription("Desativar widget");
+    menos.setOnClickListener(v -> { prefs(this).edit().putBoolean("mini", true).apply(); mostrar(); });
+    sair.setOnClickListener(v -> {
+      prefs(this).edit().putBoolean("widget", false).apply(); ultimoAviso = "";
+      Toast.makeText(this, "Widget desativado. Reative pela notificação ou pelo app.", Toast.LENGTH_LONG).show(); mostrar();
+    });
+    linha.addView(menos, dp(40), dp(44)); linha.addView(sair, dp(40), dp(44)); barra.addView(linha, -2, -2);
     wm.addView(barra, lp);
   }
+
+  private void mostrarBolha() {
+    if (bolha != null) return;
+    bolha = new ImageView(this);
+    bolha.setImageResource(R.drawable.icone); bolha.setContentDescription("Mostrar widget do MyEarn");
+    WindowManager.LayoutParams lp = janela(false);
+    lp.gravity = Gravity.TOP | Gravity.START; lp.y = dp(80); lp.width = dp(52); lp.height = dp(52);
+    bolha.setOnClickListener(v -> { prefs(this).edit().putBoolean("mini", false).apply(); mostrar(); });
+    wm.addView(bolha, lp);
+  }
+  private void fecharBolha() { if (bolha != null) { wm.removeView(bolha); bolha = null; } }
 
   private void pedirValor() {
     if (caixa != null) return;
@@ -164,7 +213,8 @@ public class TurnoService extends Service implements LocationListener {
     valor.requestFocus();
   }
   private void fecharCaixa() { if (caixa != null) { wm.removeView(caixa); caixa = null; } }
-  private void fechar() { fecharCaixa(); if (barra != null) { wm.removeView(barra); barra = null; } }
+  private void fecharBarra() { fecharCaixa(); if (barra != null) { wm.removeView(barra); barra = null; } }
+  private void fechar() { fecharBarra(); fecharBolha(); }
 
   @Override public void onDestroy() {
     relogio.removeCallbacksAndMessages(null);

@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
   class Ponte {
     @JavascriptInterface public void servico(String json) {
       if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != 0) return;
-      if (!pediuSobrepor && !Settings.canDrawOverlays(MainActivity.this)) {
+      if (TurnoService.widgetLigado(MainActivity.this) && !pediuSobrepor && !Settings.canDrawOverlays(MainActivity.this)) {
         pediuSobrepor = true;
         startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
       }
@@ -62,14 +62,20 @@ public class MainActivity extends Activity {
       stopService(new Intent(MainActivity.this, TurnoService.class));
       TurnoService.prefs(MainActivity.this).edit().remove("metros").remove("rapidas").remove("estado").remove("oferta").remove("ofertaKm").apply();
     }
+    @JavascriptInterface public boolean widgetAtivo() { return TurnoService.widgetLigado(MainActivity.this) && Settings.canDrawOverlays(MainActivity.this); }
+    @JavascriptInterface public void definirWidget(boolean ligado) {
+      TurnoService.prefs(MainActivity.this).edit().putBoolean("widget", ligado).putBoolean("mini", false).apply();
+      if (ligado && !Settings.canDrawOverlays(MainActivity.this))
+        startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+    }
     @JavascriptInterface public double metros() { return TurnoService.tirarMetros(MainActivity.this); }
     @JavascriptInterface public String corridas() { return TurnoService.tirarCorridas(MainActivity.this); }
     @JavascriptInterface public void compartilhar(String png) {
       try {
         ContentValues v = new ContentValues();
-        v.put(MediaStore.Images.Media.DISPLAY_NAME, "meuturno-" + System.currentTimeMillis() + ".png");
+        v.put(MediaStore.Images.Media.DISPLAY_NAME, "myearn-" + System.currentTimeMillis() + ".png");
         v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
-        if (Build.VERSION.SDK_INT >= 29) v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/MeuTurno");
+        if (Build.VERSION.SDK_INT >= 29) v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/MyEarn");
         Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
         try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(Base64.decode(png, Base64.DEFAULT)); }
         startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("image/png")
