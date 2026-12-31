@@ -298,9 +298,10 @@ button.ver-res{display:block;margin:6px 0;padding:6px 10px;font-size:.78rem}
 </section>
 <h3>Backup dos dados</h3><section class="card form">
  <p>Salva todos os dados do app: corridas, histórico, turno em andamento, custos, lançamentos, metas, foto e preferências. Faça antes de trocar de versão ou reinstalar.</p>
- <button id="exportar" class="principal" style="width:100%">Exportar dados</button>
- <button id="importar" style="width:100%;margin-top:8px">Importar dados</button>
- <input id="arqBackup" type="file" hidden>
+ <button id="exportar" class="principal" style="width:100%">Copiar backup</button>
+ <label for="bkTexto" style="display:block;margin-top:12px">Para importar, cole o backup aqui</label>
+ <textarea id="bkTexto" rows="4" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:.75rem;text-align:left;background:var(--sup);color:var(--txt);border:1px solid var(--linha);border-radius:12px;padding:8px"></textarea>
+ <button id="importar" style="width:100%;margin-top:8px">Importar texto colado</button>
  <p id="bkAviso" role="status"></p>
 </section></main>
 <main id="aba-reservas" hidden><h2>Reservas</h2><div id="resTela"></div></main>
@@ -1767,7 +1768,6 @@ function editarCustos(id) {
 // Backup: todos os dados salvos no aparelho (o turno em andamento fica de fora)
 const LISTAS = ['historico','arquivo','manut','limpeza','gastos','abast','poupado'];
 const VALORES = ['ipvaParado','campos','pneuValor','pneuKm','oleoValor','oleoKm','oleoDesde','ipva','kmAno','metaDia','metaMes','revKm','revDesde','pneuDesde','fotoPerfil','nomePerfil','parcela','reservaKm','minKm','minHora','pHora','aluguelCfg','alugueis'];
-const MARCA = '\nMEUTURNO-BACKUP:';
 const EXTRAS = ['tema','infoAberta','widgetPrevia'];
 const gerarBackup = () => {
   sincronizar(); // inclui os km e corridas registrados em segundo plano
@@ -1777,46 +1777,23 @@ const gerarBackup = () => {
 };
 const avisoBk = t => $('bkAviso').textContent = t;
 
-// O app só sabe salvar imagens: os dados vão anexados ao fim de um PNG válido
-function imagemBackup() {
-  const c = document.createElement('canvas'); c.width = 900; c.height = 420;
-  const x = c.getContext('2d');
-  x.fillStyle = '#0b6e75'; x.fillRect(0, 0, 900, 420);
-  x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '600 56px system-ui';
-  x.fillText('Backup MyEarn', 450, 170);
-  x.font = '36px system-ui';
-  x.fillText(new Date().toLocaleString('pt-BR'), 450, 245);
-  x.fillText('Envie como documento, nunca como foto', 450, 320);
-  const bytes = new TextEncoder().encode(MARCA + gerarBackup());
-  let bin = atob(c.toDataURL('image/png').split(',')[1]);
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin);
-}
-$('exportar').onclick = () => {
-  const nome = `myearn-backup-${new Date().toLocaleDateString('sv')}.json`;
-  if (window.AndroidApp?.salvarBackup) {
-    AndroidApp.salvarBackup(nome, gerarBackup());
-    avisoBk('Escolha onde salvar o arquivo .json.');
-    return;
-  }
-  if (window.AndroidApp) { // APK antigo: só sabe salvar imagem
-    AndroidApp.compartilhar(imagemBackup());
-    avisoBk('Esta versão do app só salva em PNG. Envie como documento, nunca como foto.');
-    return;
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([gerarBackup()], {type: 'application/json'}));
-  a.download = nome; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+// O backup é só texto: copia para a área de transferência e volta colando
+$('exportar').onclick = async () => {
+  const caixa = $('bkTexto'), texto = gerarBackup();
+  caixa.value = texto; caixa.focus(); caixa.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  if (!ok) try { await navigator.clipboard.writeText(texto); ok = true; } catch {}
+  if (ok) { caixa.value = ''; caixa.blur(); avisoBk('Backup copiado. Cole agora em um lugar seguro, como um bloco de notas ou uma conversa com você mesmo.'); }
+  else { caixa.select(); avisoBk('Não foi possível copiar sozinho. Segure o dedo no texto, toque em Selecionar tudo e depois em Copiar.'); }
 };
 function restaurar(conteudo) {
   let b;
   try {
-    const i = conteudo.lastIndexOf(MARCA);
-    b = JSON.parse(i < 0 ? conteudo.trim() : conteudo.slice(i + MARCA.length));
-    const ok = b.app === 'meuturno' && LISTAS.every(k => (b.dados[k] ?? []).every(x => x && /^[a-z0-9]+$/.test(x.id)));
+    b = JSON.parse(conteudo.trim());
+    const ok = b.app === 'meuturno' && LISTAS.every(k => (b.dados[k] ?? []).every(x => x && /^[^<>"'&\s]+$/.test(String(x.id ?? ''))));
     if (!ok) throw 0;
-  } catch { avisoBk('Esse arquivo não é um backup válido do MyEarn.'); return; }
+  } catch { avisoBk('Esse texto não é um backup completo do MyEarn. Copie o texto inteiro e cole de novo.'); return; }
   const d = b.dados, n = (d.historico || []).length;
   confirmar(`Importar o backup de ${new Date(b.quando).toLocaleString('pt-BR')} com ${n} turno(s)? Os dados atuais são mantidos; custos preenchidos no backup substituem os atuais.`, () => {
     // Junta por id: nada é duplicado nem apagado
@@ -1837,11 +1814,10 @@ function restaurar(conteudo) {
     location.reload(); // recarrega para aplicar tudo na tela
   });
 }
-$('importar').onclick = () => $('arqBackup').click();
-$('arqBackup').onchange = async () => {
-  const f = $('arqBackup').files[0];
-  if (f) restaurar(await f.text());
-  $('arqBackup').value = '';
+$('importar').onclick = () => {
+  const texto = $('bkTexto').value;
+  if (!texto.trim()) return avisoBk('Cole o texto do backup no campo acima.');
+  restaurar(texto);
 };
 
 // Recupera os dados se a página for recarregada
