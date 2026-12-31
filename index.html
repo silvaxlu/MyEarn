@@ -148,6 +148,12 @@ body,button,input,select,textarea{font-family:Manrope,system-ui,sans-serif}
 #avatar{width:96px;height:96px;border-radius:50%;overflow:hidden;background:var(--suave);display:grid;place-items:center}
 #avatar img{width:100%;height:100%;object-fit:cover}#avatar svg{width:44px;height:44px}
 #tirarFoto[hidden]{display:none}
+.lucro-turno{margin:10px 0}.lucro-turno b{display:block;font-size:1.9rem;line-height:1.2}
+.turno details.mais{background:var(--suave);border-radius:14px;padding:0 12px;margin:6px 0}
+.turno details.mais>summary{padding:12px 0;font-weight:700;cursor:pointer}
+.turno details.mais[open]{padding-bottom:12px}
+.opcoes-turno{display:grid;gap:8px}.opcoes-turno button{width:100%;background:var(--bg)}
+#irArquivados{background:none;border:0;padding:8px 0;min-height:44px;color:var(--cor);text-decoration:underline;font:inherit;text-align:left}
 </style>
 </head>
 <body>
@@ -461,17 +467,18 @@ function listar() {
     return `<article class="turno">
       <div class="par"><div><strong class="dia">${semana}</strong><br><small>${d.toLocaleDateString('pt-BR')}</small></div>
         ${r.simulado ? '<em>Simulado</em>' : r.manual ? '<em>Manual</em>' : ''}</div>
-      <div class="valores"><div><small>Ganhos</small><b>${brl(r.ganhos)}</b></div>
-        <div><small>Lucro</small><b class="${lucro < 0 ? 'neg' : 'pos'}">${brl(lucro)}</b></div></div>
-      <div class="blocos">${bloco('relogio', 'Tempo', duracao(r.tempo))}
+      <div class="lucro-turno"><small>Lucro</small><b class="${lucro < 0 ? 'neg' : 'pos'}">${brl(lucro)}</b>
+        <small>Ganhos ${brl(r.ganhos)} · Custos ${brl(r.ganhos - lucro)}</small></div>
+      <details class="mais"><summary>Mais informações</summary><div class="blocos">${bloco('relogio', 'Tempo', duracao(r.tempo))}
         ${bloco('carro', 'Distância', km(metros))}
         ${bloco('carteira', 'Ganho por km', ind.brutoKm)}
         ${bloco('grafico', 'Lucro por hora', ind.hora)}
         ${bloco('volante', 'Corridas', r.total && !r.corridas.length ? '—' : r.corridas?.length ?? '—')}
-        ${bloco('pause', 'Pausa', duracao(r.fim - r.inicio - r.tempo))}</div>
-      <button class="texto" data-total="${r.id}">Informar total da Uber</button>
-      <button class="texto" data-custos="${r.id}">Editar custos</button>
-      <button class="texto perigo" data-excluir="${r.id}">Excluir turno</button>
+        ${bloco('pause', 'Pausa', duracao(r.fim - r.inicio - r.tempo))}</div></details>
+      <details class="mais"><summary>Opções do turno</summary><div class="opcoes-turno">
+        <button data-custos="${r.id}">Editar custos</button>
+        <button data-total="${r.id}">Informar total da Uber</button>
+        <button class="perigo" data-excluir="${r.id}">Excluir turno</button></div></details>
     </article>`;
   }).join('') || '<p>Nenhum turno finalizado ainda.</p>');
 }
@@ -931,12 +938,15 @@ $('historico').onclick = e => {
   const id = e.target.closest('[data-excluir]')?.dataset.excluir;
   const r = historico.find(x => x.id === id);
   if (!r) return;
-  confirmar(`Excluir o turno de ${new Date(r.inicio).toLocaleDateString('pt-BR')} (${brl(r.ganhos)})? Ele fica 7 dias em Arquivados.`, () => {
+  confirmar('', () => {
     historico = historico.filter(x => x !== r);
     arquivo.unshift({...r, excluidoEm: Date.now()});
     gravar('arquivo', arquivo); gravar('historico', historico);
     listar();
   });
+  $('confirmaTexto').innerHTML = `Excluir o turno de ${new Date(r.inicio).toLocaleDateString('pt-BR')} (${brl(r.ganhos)})? Ele ficará arquivado durante 7 dias na categoria <b>Arquivados</b>.<br>
+    <button type="button" id="irArquivados">Clique aqui para acessar os arquivados</button>`;
+  $('irArquivados').onclick = () => { $('nao').click(); verHist(true); $('aba-hist').scrollIntoView(); };
 };
 $('arquivados').onclick = e => {
   const id = e.target.closest('[data-recuperar]')?.dataset.recuperar;
@@ -1099,7 +1109,7 @@ $('verCorridas').onclick = telaCorridas;
 
 // Custos de um único turno salvo: não mexe nos outros nem na configuração
 function editarCustos(id) {
-  const r = historico.find(x => x.id === id), det = {...partes(r)};
+  const r = historico.find(x => x.id === id), det = {...partes(r)}, antes = {...det};
   const kms = (r.metros || 0) / 1000;
   const params = {};
   for (const k of ['consumo','preco','pneuValor','pneuKm','oleoValor','oleoKm']) params[k] = r.params?.[k] ?? $(k).value;
@@ -1116,7 +1126,12 @@ function editarCustos(id) {
   const soma = () => Object.values(det).reduce((t, v) => t + (v || 0), 0);
   const pintar = () => {
     $('resumo').querySelectorAll('[data-item]').forEach(b => b.querySelector('small').textContent = brl(det[b.dataset.item] || 0));
-    $('totalTurno').innerHTML = `Custos do turno: <b>${brl(soma())}</b><br>Lucro: <b>${brl(r.ganhos - soma())}</b>`;
+    const mudou = itens.filter(([k]) => Math.abs((det[k] || 0) - (antes[k] || 0)) >= 0.005).map(([, t]) => t === 'IPVA' ? t : t.toLowerCase());
+    const nomes = mudou.length > 1 ? mudou.slice(0, -1).join(', ') + ' e ' + mudou.at(-1) : mudou[0];
+    const anterior = Object.values(antes).reduce((t, v) => t + (v || 0), 0);
+    $('totalTurno').innerHTML = mudou.length
+      ? `Novo custo do turno: <b>${brl(soma())}</b><small>Porque as informações de ${nomes} foram alteradas. Antes: ${brl(anterior)}.</small>Novo lucro: <b>${brl(r.ganhos - soma())}</b>`
+      : `Custos do turno: <b>${brl(soma())}</b><br>Lucro: <b>${brl(r.ganhos - soma())}</b>`;
   };
   const n = v => Math.max(0, parseFloat(v) || 0);
   const recalcular = k => {
