@@ -73,6 +73,11 @@ public class TurnoService extends Service implements LocationListener {
         Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
         foco ? 0 : WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
   }
+  private android.graphics.drawable.GradientDrawable fundo(int cor) {
+    android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+    d.setColor(cor); d.setCornerRadius(dp(30));
+    return d;
+  }
   private TextView rotulo(String t) {
     TextView v = new TextView(this);
     v.setText(t); v.setTextColor(Color.WHITE); v.setTextSize(15); v.setPadding(dp(10), dp(10), dp(10), dp(10));
@@ -88,8 +93,8 @@ public class TurnoService extends Service implements LocationListener {
     double custo = (estado.optDouble("metros", 0) + prefs(this).getFloat("metros", 0)) / 1000 * estado.optDouble("porKm", 0) + estado.optDouble("fixo", 0);
     boolean oculto = prefs(this).getBoolean("oculto", false);
     Locale br = new Locale("pt", "BR");
-    texto.setText("Custos " + String.format(br, "R$ %.2f", custo) + " | Ganhos "
-        + (oculto ? "R$ •••" : String.format(br, "R$ %.2f", estado.optDouble("ganhos", 0) + pend)));
+    texto.setText("Ganhos  " + (oculto ? "R$ •••" : String.format(br, "R$ %.2f", estado.optDouble("ganhos", 0) + pend))
+        + "\nCustos  " + String.format(br, "R$ %.2f", custo));
     olho.invalidate();
     float v = prefs(this).getFloat("oferta", 0), k = prefs(this).getFloat("ofertaKm", 0);
     oferta.setVisibility(v > 0 ? View.VISIBLE : View.GONE);
@@ -98,7 +103,9 @@ public class TurnoService extends Service implements LocationListener {
 
   private void criar() {
     barra = new LinearLayout(this);
-    barra.setBackgroundColor(0xEE123536); barra.setGravity(Gravity.CENTER_VERTICAL);
+    barra.setOrientation(LinearLayout.VERTICAL);
+    LinearLayout linha = new LinearLayout(this);
+    linha.setGravity(Gravity.CENTER_VERTICAL); linha.setBackground(fundo(0xF20A3D29)); linha.setPadding(dp(8), dp(4), dp(4), dp(4));
     final WindowManager.LayoutParams lp = janela(false);
     lp.gravity = Gravity.TOP | Gravity.START; lp.y = dp(80);
     texto = rotulo("");
@@ -123,22 +130,24 @@ public class TurnoService extends Service implements LocationListener {
     olho.setContentDescription("Mostrar ou ocultar ganhos");
     olho.setOnClickListener(v -> { prefs(this).edit().putBoolean("oculto", !prefs(this).getBoolean("oculto", false)).apply(); mostrar(); });
     TextView mais = rotulo("+");
-    mais.setTextSize(24);
+    mais.setTextSize(24); mais.setTextColor(0xFF0A3D29); mais.setGravity(Gravity.CENTER); mais.setPadding(0, 0, 0, 0); mais.setBackground(fundo(0xFF3DDC84));
+    texto.setTextSize(14);
     mais.setOnClickListener(v -> pedirValor());
     oferta = rotulo("");
-    oferta.setTextColor(0xFF7CF0B0);
+    oferta.setTextColor(0xFF0A3D29); oferta.setBackground(fundo(0xFF3DDC84));
     oferta.setOnClickListener(o -> {
       float v = prefs(this).getFloat("oferta", 0);
       if (v > 0) { somarCorrida(this, v); prefs(this).edit().remove("oferta").apply(); Toast.makeText(this, "Corrida adicionada", Toast.LENGTH_SHORT).show(); mostrar(); }
     });
-    barra.addView(oferta); barra.addView(texto); barra.addView(olho, dp(44), dp(44)); barra.addView(mais);
+    LinearLayout.LayoutParams lo = new LinearLayout.LayoutParams(-2, -2); lo.bottomMargin = dp(6);
+    barra.addView(oferta, lo); linha.addView(texto); linha.addView(olho, dp(44), dp(44)); linha.addView(mais, dp(44), dp(44)); barra.addView(linha, -2, -2);
     wm.addView(barra, lp);
   }
 
   private void pedirValor() {
     if (caixa != null) return;
     caixa = new LinearLayout(this);
-    caixa.setBackgroundColor(0xFF123536);
+    caixa.setBackground(fundo(0xFF0A3D29)); caixa.setPadding(dp(8), dp(4), dp(8), dp(4));
     EditText valor = new EditText(this);
     valor.setHint("Valor da corrida"); valor.setTextColor(Color.WHITE); valor.setHintTextColor(Color.LTGRAY);
     valor.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
