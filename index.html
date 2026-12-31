@@ -129,6 +129,25 @@ body,button,input,select,textarea{font-family:Manrope,system-ui,sans-serif}
 :is(#pizzaSemana,#pizzaAgora) button.item[aria-pressed=false] .nome{text-decoration:line-through}
 :is(#pizzaSemana,#pizzaAgora) button.item[aria-pressed=false] .nome,:is(#pizzaSemana,#pizzaAgora) button.item[aria-pressed=false] b{opacity:.4}
 #folha label[hidden]{display:none!important}
+#aba-turno>.grade[hidden]{display:none}
+#maisInfo{width:100%;margin:8px 0}
+.caixa-widget{display:flex;justify-content:space-between;align-items:center;background:var(--suave);border-radius:16px;padding:12px 14px;margin:8px 0;font-weight:700}
+#widgetChave{width:52px;height:32px;min-height:32px;flex:none;padding:2px;border:0;border-radius:16px;background:#ff3b30;display:block;transition:background .2s}
+#widgetChave i{display:block;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0005;transition:transform .2s}
+#widgetChave[aria-checked=true]{background:#34c759}
+#widgetChave[aria-checked=true] i{transform:translateX(20px)}
+.atualizado{background:var(--suave);border-radius:16px;padding:12px 14px;margin:10px 0}
+.atualizado small{display:block;color:var(--mut)}
+#resumo .tiles button[aria-pressed=true]{outline:2px solid var(--cor)}
+#resumo .tiles small{font-size:.65rem;opacity:.75}
+#resumo .tiles button{height:92px}
+#escopo button,#periodo button,#aba-hist .sub button,#historico .sub button{min-width:0;padding-left:4px;padding-right:4px}
+#perfilBtn{overflow:hidden;border-radius:50%}
+#perfilBtn img{width:100%;height:100%;object-fit:cover;display:block}
+.foto-perfil{display:flex;flex-direction:column;align-items:center;gap:8px;margin:8px 0 14px}
+#avatar{width:96px;height:96px;border-radius:50%;overflow:hidden;background:var(--suave);display:grid;place-items:center}
+#avatar img{width:100%;height:100%;object-fit:cover}#avatar svg{width:44px;height:44px}
+#tirarFoto[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -154,11 +173,11 @@ body,button,input,select,textarea{font-family:Manrope,system-ui,sans-serif}
  </section>
  <h3>Metas de lucro</h3><div id="metas"></div><details><summary>Definir metas</summary><label>Meta diária (R$)<input id="metaDia" type="number" inputmode="decimal" min="0" step="any"></label><label>Meta mensal (R$)<input id="metaMes" type="number" inputmode="decimal" min="0" step="any"></label></details>
  <details><summary>Calculadora de corrida</summary><label>Valor (R$)<input id="cvValor" type="number" inputmode="decimal" min="0" step="any"></label><label>Distância total (km)<input id="cvKm" type="number" inputmode="decimal" min="0" step="any"></label><label>Tempo (minutos)<input id="cvMin" type="number" inputmode="decimal" min="0" step="any"></label><div id="cvRes"></div></details>
- <h3>Custos detalhados</h3><div class="sub" id="escopo"><button data-e="turno" aria-pressed="true">Turno atual</button><button data-e="dia" aria-pressed="false">Hoje</button></div><div id="pizzaAgora"></div>
+ <h3>Custos detalhados</h3><div class="sub" id="escopo"><button data-e="ontem" aria-pressed="false">Ontem</button><button data-e="turno" aria-pressed="true">Turno atual</button><button data-e="dia" aria-pressed="false">Hoje</button></div><div id="pizzaAgora"></div>
  <p id="aviso" role="status">Toque em iniciar e permita o acesso à localização.</p>
 </main>
 <main id="aba-avisos" hidden><h2>Avisos</h2><div id="avisos"></div><label>Revisão a cada (km)<input id="revKm" type="number" inputmode="numeric" min="0" step="1"></label><button id="revFeita" style="width:100%">Fiz a revisão hoje</button><button id="pneuTroca" style="width:100%;margin-top:8px">Troquei os 4 pneus hoje</button><p><small>Os km contam só os turnos registrados no app.</small></p></main>
-<main id="aba-custos" hidden><h2>Custos</h2><div class="sub" id="periodo"><button data-p="dia" aria-pressed="false">Dia</button><button data-p="semana" aria-pressed="true">Semana</button><button data-p="mes" aria-pressed="false">Mês</button></div><div id="pizzaSemana"></div><h2>Seguro</h2><section class="card"><label><span>Vencimento</span><input id="segVenc" type="date" style="width:170px"></label><label><span>Valor do boleto (R$)</span><input id="segValor" type="number" inputmode="decimal" min="0" step="0.01"></label><button id="segSalvar" class="principal" style="width:100%">Salvar boleto</button><details><summary>Meses anteriores</summary><div id="segMeses"></div></details></section><h2>Abastecimentos</h2><details><summary>Registrar abastecimento</summary><label>Data<input id="abData" type="date" inputmode="decimal" min="0" step="any"></label><label>Litros<input id="abLitros" type="number" inputmode="decimal" min="0" step="any"></label><label>Valor total (R$)<input id="abValor" type="number" inputmode="decimal" min="0" step="any"></label><label>Km no painel<input id="abOdo" type="number" inputmode="decimal" min="0" step="any"></label>
+<main id="aba-custos" hidden><h2>Custos</h2><div class="sub" id="periodo"><button data-p="ontem" aria-pressed="false">Ontem</button><button data-p="dia" aria-pressed="false">Dia</button><button data-p="semana" aria-pressed="true">Semana</button><button data-p="mes" aria-pressed="false">Mês</button></div><div id="pizzaSemana"></div><h2>Seguro</h2><section class="card"><label><span>Vencimento</span><input id="segVenc" type="date" style="width:170px"></label><label><span>Valor do boleto (R$)</span><input id="segValor" type="number" inputmode="decimal" min="0" step="0.01"></label><button id="segSalvar" class="principal" style="width:100%">Salvar boleto</button><details><summary>Meses anteriores</summary><div id="segMeses"></div></details></section><h2>Abastecimentos</h2><details><summary>Registrar abastecimento</summary><label>Data<input id="abData" type="date" inputmode="decimal" min="0" step="any"></label><label>Litros<input id="abLitros" type="number" inputmode="decimal" min="0" step="any"></label><label>Valor total (R$)<input id="abValor" type="number" inputmode="decimal" min="0" step="any"></label><label>Km no painel<input id="abOdo" type="number" inputmode="decimal" min="0" step="any"></label>
  <p>Para o km/L ficar certo, complete o tanque.</p><p id="abAviso" role="status"></p><button id="abSalvar" class="principal" style="width:100%">Salvar</button></details><div id="abLista"></div><h2>Custos do veículo</h2><section class="card">
  <label><svg class="i"><use href="#carro"/></svg><span>Consumo<small>km por litro</small></span><input id="consumo" type="number" inputmode="decimal" min="1" step="0.1" value="9"></label>
  <label><svg class="i"><use href="#bomba"/></svg><span>Combustível<small>R$ por litro</small></span><input id="preco" type="number" inputmode="decimal" min="0" step="0.01" value="4.59"></label>
@@ -199,12 +218,9 @@ body,button,input,select,textarea{font-family:Manrope,system-ui,sans-serif}
 </section>
 <h3>Backup dos dados</h3><section class="card form">
  <p>Salva histórico, corridas, arquivados, custos e lançamentos. Faça antes de trocar de versão ou reinstalar.</p>
- <button id="exportar" class="principal" style="width:100%">Exportar para arquivo</button>
- <button id="copiar" style="width:100%;margin-top:8px">Copiar como texto</button>
- <button id="importar" style="width:100%;margin-top:8px">Importar de arquivo</button>
+ <button id="exportar" class="principal" style="width:100%">Exportar dados</button>
+ <button id="importar" style="width:100%;margin-top:8px">Importar dados</button>
  <input id="arqBackup" type="file" hidden>
- <textarea id="textoBackup" rows="4" placeholder="Ou cole aqui o texto do backup" style="width:100%;margin-top:12px;box-sizing:border-box"></textarea>
- <button id="importarTexto" style="width:100%;margin-top:8px">Importar texto colado</button>
  <p id="bkAviso" role="status"></p>
 </section></main>
 <main id="aba-hist" hidden><h2>Histórico</h2><div class="sub"><button id="verTurnos" aria-pressed="true">Turnos</button><button id="verArq" aria-pressed="false">Arquivados</button></div><div id="arquivados" hidden></div><details id="lancar"><summary>Lançar um dia</summary>
@@ -673,17 +689,30 @@ let ultimaPizza;
 function desenharAgora() {
   desenharMetas();
   const soma = {}, juntar = d => { for (const k in d) soma[k] = (soma[k] || 0) + d[k]; };
-  const atual = turno ? {...dividir(turno.metros / 1000), outros: num('outros')} : null;
+  const atual = turno && escopo !== 'ontem' ? {...dividir(turno.metros / 1000), outros: num('outros')} : null;
   if (atual) juntar(atual);
-  if (escopo === 'dia') {
-    const dia = new Date().toLocaleDateString('sv');
-    historico.filter(r => new Date(r.inicio).toLocaleDateString('sv') === dia).forEach(r => juntar(partes(r)));
+  let ganhos = atual ? calcular(turno, turno.pausadoEm || Date.now()).ganhos : 0;
+  if (escopo !== 'turno') {
+    const d = new Date(); if (escopo === 'ontem') d.setDate(d.getDate() - 1);
+    const dia = d.toLocaleDateString('sv');
+    historico.filter(r => new Date(r.inicio).toLocaleDateString('sv') === dia).forEach(r => { juntar(partes(r)); ganhos += r.ganhos; });
     for (const [k, lista] of [['manut', manut], ['limpeza', limpeza]])
       juntar({[k]: lista.filter(g => g.data === dia).reduce((t, g) => t + g.valor, 0)});
     gastos.filter(g => g.data === dia).forEach(g => juntar({[g.tipo]: g.valor}));
   }
-  const novo = pizza(soma, escopo === 'dia' ? 'Nenhum custo hoje.' : turno ? 'Os custos aparecem conforme você roda.' : 'Inicie um turno para ver os custos.', true);
+  const vazio = escopo === 'ontem' ? 'Nenhum custo ontem.' : escopo === 'dia' ? 'Nenhum custo hoje.' : turno ? 'Os custos aparecem conforme você roda.' : 'Inicie um turno para ver os custos.';
+  let novo = pizza(soma, vazio, true);
+  const marcados = Object.entries(soma).filter(([, v]) => v >= 0.005);
+  if (marcados.some(([k]) => desligados.has(k))) {
+    const custos = marcados.reduce((t, [k, v]) => t + (desligados.has(k) ? 0 : v), 0);
+    novo += `<div class="atualizado" role="status">Ganhos atualizados: <b>${brl(ganhos - custos)}</b><small>Levando em consideração a exclusão dos custos de ${nomesFora(marcados)}.</small></div>`;
+  }
   if (novo !== ultimaPizza) $('pizzaAgora').innerHTML = ultimaPizza = novo;
+}
+// "combustível, pneus e multas"
+function nomesFora(marcados) {
+  const n = CATS.filter(([k]) => desligados.has(k) && marcados.some(m => m[0] === k)).map(c => c[1] === 'IPVA' ? c[1] : c[1].toLowerCase());
+  return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n.at(-1) : n[0];
 }
 function alternarItem(cat) {
   desligados.has(cat) ? desligados.delete(cat) : desligados.add(cat);
@@ -734,6 +763,8 @@ function graficos() {
   const telas = {
     mes: () => `<h3>Últimos 6 meses (R$)</h3>${barras(meses)}${html([['Mês até hoje x anterior', dif(soma(ini(0), ini(1)), soma(ini(-1), corte))],
       ...comDados.map(n => [new Date(ini(n)).toLocaleDateString('pt-BR', {month:'long', year:'numeric'}), brl(soma(ini(n), ini(n + 1)))])])}`,
+    ontem: () => { const o = soma(mais(hj - 1), mais(hj)), a = soma(mais(hj - 8), mais(hj - 7));
+      return `<h3>Ontem (R$)</h3><small>Cinza: mesmo dia da semana passada. Cor: ontem.</small>${barras([{n: 'Ontem', v: [a, o]}])}${html([['Ontem', brl(o)], ['Ontem x semana passada', dif(o, a)]])}`; },
     dia: () => `<h3>Dia a dia (R$)</h3><small>Cinza: semana passada. Cor: esta semana.</small>
       ${barras(nomes.map((n, i) => ({n, v: [soma(mais(i - 7), mais(i - 6)), soma(mais(i), mais(i + 1))]})))}
       ${html([['Hoje x semana passada', dif(hoje, passado)]])}`,
@@ -741,7 +772,7 @@ function graficos() {
     media: () => `<h3>Média por dia da semana (R$)</h3>${barras(medias)}
       <p>${melhor && metrica !== 'custo' ? `Maior média: ${melhor.n}, ${brl(melhor.v[0])}.` : ''}</p>`
   };
-  return `<div class="bloco-g">${botoesDe('v', visao, [['dia','Dia'],['semana','Semana'],['mes','Mês'],['media','Média']])}
+  return `<div class="bloco-g">${botoesDe('v', visao, [['ontem','Ontem'],['dia','Dia'],['semana','Semana'],['mes','Mês'],['media','Média']])}
     ${botoesDe('m', metrica, [['lucro','Lucro'],['ganhos','Ganhos'],['custo','Custos']])}${telas[visao]()}</div>`;
 }
 $('historico').addEventListener('click', e => {
@@ -754,7 +785,9 @@ $('historico').addEventListener('click', e => {
 function perfil() {
   const l = historico.filter(r => !r.simulado);
   const soma = f => l.reduce((t, r) => t + (f(r) || 0), 0);
-  $('resumo').innerHTML = `<h2>Meu perfil</h2>` + html([
+  $('resumo').innerHTML = `<h2>Meu perfil</h2>
+    <div class="foto-perfil"><div id="avatar"></div><button type="button" id="escolherFoto"></button><button type="button" id="tirarFoto" class="texto">Remover foto</button>
+    <input type="file" id="arqFoto" accept="image/*" hidden><p id="fotoAviso" role="status"></p></div>` + html([
     ['Ganhos totais', brl(soma(r => r.ganhos))], ['Lucro total', brl(soma(r => r.lucro ?? r.ganhos - r.custo))],
     ['Km totais', km(soma(r => r.metros))], ['Tempo total trabalhado', duracao(soma(r => r.tempo))],
     ['Tempo total de pausa', duracao(soma(r => r.fim - r.inicio - r.tempo))],
@@ -765,6 +798,10 @@ function perfil() {
      <p><button id="zerarCorridas" class="perigo" style="width:100%">Apagar dados de corridas</button></p>
      <p><button id="zerarTudo" class="perigo" style="width:100%">Apagar todos os dados do app</button></p>`;
   $('fechar').onclick = () => $('resumo').hidden = true;
+  $('escolherFoto').onclick = () => $('arqFoto').click();
+  $('tirarFoto').onclick = () => { localStorage.removeItem('fotoPerfil'); pintarFoto(); };
+  $('arqFoto').onchange = () => salvarFoto($('arqFoto').files[0]);
+  pintarFoto();
   const zerar = tudo => {
     clearInterval(relogio); parar(); turno = null; window.AndroidApp?.pararServico?.();
     if (tudo) localStorage.clear();
@@ -777,14 +814,38 @@ function perfil() {
   $('resumo').hidden = false;
 }
 $('perfilBtn').onclick = perfil;
+
+const iconePerfil = $('perfilBtn').innerHTML;
+function pintarFoto() {
+  const salva = ler('fotoPerfil'), foto = typeof salva === 'string' && salva.startsWith('data:image/') ? salva : '';
+  const imagem = () => { const i = new Image(); i.src = foto; i.alt = 'Foto de perfil'; return i; };
+  foto ? $('perfilBtn').replaceChildren(imagem()) : $('perfilBtn').innerHTML = iconePerfil;
+  if (!$('avatar')) return;
+  foto ? $('avatar').replaceChildren(imagem()) : $('avatar').innerHTML = iconePerfil;
+  $('escolherFoto').textContent = foto ? 'Trocar foto' : 'Adicionar foto';
+  $('tirarFoto').hidden = !foto;
+}
+// Recorta no centro e reduz, para não encher a memória do aparelho
+async function salvarFoto(arquivo) {
+  if (!arquivo) return;
+  try {
+    const img = await createImageBitmap(arquivo, {imageOrientation: 'from-image'});
+    const lado = Math.min(img.width, img.height), c = document.createElement('canvas');
+    c.width = c.height = 256;
+    c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 256, 256);
+    gravar('fotoPerfil', c.toDataURL('image/jpeg', .85));
+    pintarFoto();
+  } catch { $('fotoAviso').textContent = 'Não foi possível abrir essa imagem.'; }
+}
 function desenharCustos() {
   const ini = new Date();
   ini.setHours(0, 0, 0, 0);
-  if (periodo === 'dia') ini.setDate(ini.getDate() - semanaAtras);
+  const porDia = periodo === 'dia' || periodo === 'ontem';
+  if (porDia) ini.setDate(ini.getDate() - semanaAtras - (periodo === 'ontem' ? 1 : 0));
   else if (periodo === 'semana') ini.setDate(ini.getDate() - (ini.getDay() + 6) % 7 - 7 * semanaAtras);
   else ini.setMonth(ini.getMonth() - semanaAtras, 1);
   const fim = new Date(ini);
-  if (periodo === 'mes') fim.setMonth(fim.getMonth() + 1); else fim.setDate(fim.getDate() + (periodo === 'dia' ? 1 : 7));
+  if (periodo === 'mes') fim.setMonth(fim.getMonth() + 1); else fim.setDate(fim.getDate() + (porDia ? 1 : 7));
   const a = ini.toLocaleDateString('sv'), b = new Date(fim - 1).toLocaleDateString('sv');
   const soma = {}; let antigos = false;
   CATS.forEach(c => soma[c[0]] = 0);
@@ -794,13 +855,13 @@ function desenharCustos() {
     for (const k in d) soma[k] += d[k] || 0;
   });
   const noPeriodo = l => l.filter(g => g.data >= a && g.data <= b).reduce((t, g) => t + g.valor, 0);
-  soma.manut = noPeriodo(manut); soma.limpeza = noPeriodo(limpeza);
-  TIPOS.forEach(([k]) => soma[k] = noPeriodo(gastos.filter(g => g.tipo === k)));
+  soma.manut += noPeriodo(manut); soma.limpeza += noPeriodo(limpeza);
+  TIPOS.forEach(([k]) => soma[k] += noPeriodo(gastos.filter(g => g.tipo === k)));
   // IPVA anual dividido pelos dias do período que já passaram
   const dias = Math.max(0, Math.round((Math.min(fim, new Date().setHours(24, 0, 0, 0)) - ini) / 86400000));
-  soma.ipva = num('ipva') / 365 * dias;
+  soma.ipva += num('ipva') / 365 * dias;
   $('pizzaSemana').innerHTML = `<div class="par nav-sem"><button data-sem="1" aria-label="Anterior">‹</button>
-    <span>${periodo === 'dia' ? dataBr(a) : periodo === 'mes' ? ini.toLocaleDateString('pt-BR', {month:'long', year:'numeric'}) : dataBr(a).slice(0, 5) + ' a ' + dataBr(b).slice(0, 5)}</span>
+    <span>${porDia ? dataBr(a) : periodo === 'mes' ? ini.toLocaleDateString('pt-BR', {month:'long', year:'numeric'}) : dataBr(a).slice(0, 5) + ' a ' + dataBr(b).slice(0, 5)}</span>
     <button data-sem="-1" aria-label="Próximo" ${semanaAtras ? '' : 'disabled'}>›</button></div>` + pizza(soma, 'Nenhum custo neste período.', true) +
     `<p>Combustível, pneus e óleo são estimados pelos km rodados. O IPVA é dividido pelos dias do ano.${antigos ? ' Turnos antigos usam os valores atuais.' : ''}</p>`;
 }
@@ -1038,27 +1099,56 @@ $('verCorridas').onclick = telaCorridas;
 
 // Custos de um único turno salvo: não mexe nos outros nem na configuração
 function editarCustos(id) {
-  const r = historico.find(x => x.id === id), d = partes(r);
-  const nomes = CATS.filter(([k]) => k in {comb:1, pneu:1, oleo:1, ipva:1, outros:1});
-  $('resumo').innerHTML = `<h2>Custos deste turno</h2><p>${new Date(r.inicio).toLocaleDateString('pt-BR')}. A mudança vale só para este turno.</p>` +
-    nomes.map(([k, n]) => `<label class="linha"><span>${n} (R$)</span><input type="number" inputmode="decimal" min="0" step="0.01" data-k="${k}" value="${(d[k] || 0).toFixed(2)}" style="width:120px"></label>`).join('') +
-    `<p><button class="principal" data-salvar style="width:100%">Salvar</button></p><button class="texto" data-fechar style="width:100%">Cancelar</button>`;
+  const r = historico.find(x => x.id === id), det = {...partes(r)};
+  const kms = (r.metros || 0) / 1000;
+  const params = {};
+  for (const k of ['consumo','preco','pneuValor','pneuKm','oleoValor','oleoKm']) params[k] = r.params?.[k] ?? $(k).value;
+  // campos calculados pelos km do turno; os demais são o valor gasto neste turno
+  const porKm = {comb: [['consumo','Consumo (km por litro)'], ['preco','Preço do litro (R$)']],
+    pneu: [['pneuValor','Valor dos 4 pneus (R$)'], ['pneuKm','Vida útil (km)']],
+    oleo: [['oleoValor','Valor da troca (R$)'], ['oleoKm','Trocar a cada (km)']]};
+  const itens = [['comb','Combustível','Consumo'], ['pneu','Pneus'], ['oleo','Óleo'], ['ipva','IPVA'], ['manut','Manutenção'], ['limpeza','Limpeza'],
+    ['seguro','Seguro'], ['pedagio','Pedágio'], ['estac','Estacionamento'], ['multa','Multas'], ['aluguel','Aluguel'], ['outros','Outros','Abastecer']];
+  $('resumo').innerHTML = `<h2>Custos deste turno</h2><p>${new Date(r.inicio).toLocaleDateString('pt-BR')} · ${km(r.metros || 0)}. A mudança vale só para este turno. Não repita aqui o que já lançou na aba Custos.</p>
+    <div class="tiles">${itens.map(([k, n, icone]) => `<button type="button" data-item="${k}" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="${paineis.find(x => x[0] === (icone || n))[1]}"/></svg>${n}<small></small></button>`).join('')}</div>
+    <div id="campoTurno"></div><div class="atualizado" id="totalTurno" role="status"></div>
+    <p><button class="principal" data-salvar style="width:100%">Salvar</button></p><button class="texto" data-fechar style="width:100%">Cancelar</button>`;
+  const soma = () => Object.values(det).reduce((t, v) => t + (v || 0), 0);
+  const pintar = () => {
+    $('resumo').querySelectorAll('[data-item]').forEach(b => b.querySelector('small').textContent = brl(det[b.dataset.item] || 0));
+    $('totalTurno').innerHTML = `Custos do turno: <b>${brl(soma())}</b><br>Lucro: <b>${brl(r.ganhos - soma())}</b>`;
+  };
+  const n = v => Math.max(0, parseFloat(v) || 0);
+  const recalcular = k => {
+    if (k === 'comb') det.comb = n(params.consumo) ? kms / n(params.consumo) * n(params.preco) : 0;
+    else { const [valor, vida] = porKm[k].map(c => n(params[c[0]])); det[k] = vida ? valor / vida * kms : 0; }
+  };
+  $('resumo').querySelectorAll('[data-item]').forEach(b => b.onclick = () => {
+    const k = b.dataset.item;
+    $('resumo').querySelectorAll('[data-item]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    const campo = (chave, rotulo, valor) => `<label class="linha"><span>${rotulo}</span><input type="number" inputmode="decimal" min="0" step="0.01" data-c="${chave}" value="${valor}" style="width:120px"></label>`;
+    $('campoTurno').innerHTML = porKm[k] ? porKm[k].map(([c, t]) => campo(c, t, params[c])).join('')
+      : campo(k, 'Valor neste turno (R$)', det[k] ? det[k].toFixed(2) : '');
+    $('campoTurno').querySelectorAll('input').forEach(i => i.oninput = () => {
+      if (porKm[k]) { params[i.dataset.c] = i.value; recalcular(k); } else det[k] = n(i.value);
+      pintar();
+    });
+  });
   $('resumo').querySelector('[data-salvar]').onclick = () => {
-    const det = {};
-    $('resumo').querySelectorAll('[data-k]').forEach(c => det[c.dataset.k] = Math.max(0, Number(c.value) || 0));
-    const custo = Object.values(det).reduce((t, v) => t + v, 0);
-    Object.assign(r, {det, custo, lucro: r.ganhos - custo});
+    const custo = soma();
+    Object.assign(r, {det, params, custo, lucro: r.ganhos - custo});
     gravar('historico', historico);
     $('resumo').hidden = true;
     listar(); desenharCustos(); desenharAgora();
   };
   $('resumo').querySelector('[data-fechar]').onclick = () => $('resumo').hidden = true;
+  pintar();
   $('resumo').hidden = false;
 }
 
 // Backup: todos os dados salvos no aparelho (o turno em andamento fica de fora)
 const LISTAS = ['historico','arquivo','manut','limpeza','gastos','abast'];
-const VALORES = ['campos','pneuValor','pneuKm','oleoValor','oleoKm','oleoDesde','ipva','kmAno','metaDia','metaMes','revKm','revDesde','pneuDesde'];
+const VALORES = ['campos','pneuValor','pneuKm','oleoValor','oleoKm','oleoDesde','ipva','kmAno','metaDia','metaMes','revKm','revDesde','pneuDesde','fotoPerfil'];
 const MARCA = '\nMEUTURNO-BACKUP:';
 const gerarBackup = () => JSON.stringify({app: 'meuturno', versao: 1, quando: Date.now(),
   dados: Object.fromEntries([...LISTAS, ...VALORES].map(k => [k, ler(k)]))});
@@ -1088,12 +1178,6 @@ $('exportar').onclick = () => {
   const a = document.createElement('a');
   a.href = 'data:image/png;base64,' + imagemBackup(); a.download = 'myearn-backup.png'; a.click();
 };
-$('copiar').onclick = () => {
-  const t = $('textoBackup');
-  t.value = gerarBackup(); t.select();
-  avisoBk(document.execCommand('copy') ? 'Texto copiado. Cole em um lugar seguro, como um e-mail para você.' : 'Selecione o texto da caixa e copie.');
-};
-
 function restaurar(conteudo) {
   let b;
   try {
@@ -1101,7 +1185,7 @@ function restaurar(conteudo) {
     b = JSON.parse(i < 0 ? conteudo.trim() : conteudo.slice(i + MARCA.length));
     const ok = b.app === 'meuturno' && LISTAS.every(k => (b.dados[k] ?? []).every(x => x && /^[a-z0-9]+$/.test(x.id)));
     if (!ok) throw 0;
-  } catch { avisoBk('Esse arquivo ou texto não é um backup válido do MyEarn.'); return; }
+  } catch { avisoBk('Esse arquivo não é um backup válido do MyEarn.'); return; }
   const d = b.dados, n = (d.historico || []).length;
   confirmar(`Importar o backup de ${new Date(b.quando).toLocaleString('pt-BR')} com ${n} turno(s)? Os dados atuais são mantidos; custos preenchidos no backup substituem os atuais.`, () => {
     // Junta por id: nada é duplicado nem apagado
@@ -1120,7 +1204,7 @@ function restaurar(conteudo) {
     ['metaDia','metaMes'].forEach(id => $(id).value = ler(id) ?? '');
     lancamentos('ma', 'manut', manut); lancamentos('li', 'limpeza', limpeza);
     statusOleo(); listar();
-    $('textoBackup').value = '';
+    pintarFoto();
     avisoBk(`Backup importado. O histórico agora tem ${historico.length} turno(s).`);
   });
 }
@@ -1130,7 +1214,6 @@ $('arqBackup').onchange = async () => {
   if (f) restaurar(await f.text());
   $('arqBackup').value = '';
 };
-$('importarTexto').onclick = () => restaurar($('textoBackup').value);
 
 // Recupera os dados se a página for recarregada
 const salvos = ler('campos');
@@ -1150,7 +1233,8 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   });
   if (b.dataset.aba === 'hist') verHist(false);
   if (b.dataset.aba === 'custos') { statusOleo(); verSeguro(); }
-  if (b.dataset.aba === 'avisos') verAvisos();   // atualiza a semana se o dia mudou
+  if (b.dataset.aba === 'avisos') verAvisos();
+  desligados.clear(); desenharAgora(); desenharCustos();   // atualiza a semana se o dia mudou
   $('acoes').hidden = b.dataset.aba !== 'turno';
 });
 
@@ -1233,7 +1317,7 @@ const novo = (tag, html, cls) => { const e = document.createElement(tag); e.inne
 const dobra = (titulo, nos) => { const d = novo('details', `<summary>${titulo}</summary>`, 'dobra'); nos[0].before(d); d.append(...nos); return d; };
 
 // Turno
-dobra('Mais opções da corrida', [document.querySelector('label[for=total]'), $('total'), $('lerPrint'), $('desfazer').parentNode]);
+dobra('Mais opções da corrida', [document.querySelector('label[for=total]'), $('total'), $('lerPrint'), $('verCorridas'), $('desfazer').parentNode]);
 const metas = $('metas');
 dobra('Metas de lucro', [metas.previousElementSibling, metas, metas.nextElementSibling]).querySelector('h3').remove();
 
@@ -1279,12 +1363,14 @@ let perHist = 'Semana', abertas = {};
 const topo = novo('div'); $('historico').before(topo);
 function resumoPeriodo() {
   const ini = new Date(); ini.setHours(0, 0, 0, 0);
-  if (perHist === 'Mês') ini.setDate(1); else if (perHist !== 'Hoje') ini.setDate(ini.getDate() - (ini.getDay() + 6) % 7);
-  const l = historico.filter(r => r.inicio >= ini.getTime()), div = perHist === 'Média' ? l.length || 1 : 1;
+  if (perHist === 'Mês') ini.setDate(1); else if (perHist !== 'Hoje' && perHist !== 'Ontem') ini.setDate(ini.getDate() - (ini.getDay() + 6) % 7);
+  let ate = Infinity;
+  if (perHist === 'Ontem') { ate = new Date().setHours(0, 0, 0, 0); ini.setTime(ate); ini.setDate(ini.getDate() - 1); }
+  const l = historico.filter(r => r.inicio >= ini.getTime() && r.inicio < ate), div = perHist === 'Média' ? l.length || 1 : 1;
   const s = f => l.reduce((t, r) => t + (f(r) || 0), 0) / div;
   const g = s(r => r.ganhos), lu = s(r => r.lucro ?? r.ganhos - r.custo), m = s(r => r.metros), t = s(r => r.tempo);
   const por = (v, q) => q ? brl(v / q) : '—';
-  topo.innerHTML = `<div class="sub">${['Hoje','Semana','Mês','Média'].map(n => `<button data-ph="${n}" aria-pressed="${n === perHist}">${n}</button>`).join('')}</div>
+  topo.innerHTML = `<div class="sub">${['Ontem','Hoje','Semana','Mês','Média'].map(n => `<button data-ph="${n}" aria-pressed="${n === perHist}">${n}</button>`).join('')}</div>
     <div class="hx">${perHist === 'Média' ? 'Média por turno da semana' : 'Lucro'}<strong>${brl(lu)}</strong>Ganhos ${brl(g)} · Custos ${brl(g - lu)}</div>
     <details class="dobra" ${abertas.det ? 'open' : ''}><summary>Detalhes</summary><div class="hg">${[
       ['Turnos', l.length], ['Tempo', duracao(t)], ['Pausa', duracao(s(r => r.fim - r.inicio - r.tempo))], ['Distância', km(m)],
@@ -1325,16 +1411,28 @@ new MutationObserver(() => {
 // Seguro só se lança pela própria aba
 $('gaTipo').querySelector('option[value=seguro]')?.remove();
 listarGastos();
-// Widget flutuante (só no app Android)
-if (window.AndroidApp?.definirWidget) {
-  const bw = novo('button'); bw.id = 'widgetBtn'; bw.type = 'button'; bw.style.cssText = 'width:100%;margin:8px 0';
-  const pintar = () => { const on = AndroidApp.widgetAtivo(); bw.textContent = on ? 'Widget flutuante: ativado (tocar para desativar)' : 'Widget flutuante: desativado (tocar para ativar)'; bw.setAttribute('aria-pressed', on); };
-  bw.onclick = () => { AndroidApp.definirWidget(!AndroidApp.widgetAtivo()); pintar(); };
-  $('aba-turno').append(bw); pintar();
-  document.addEventListener('visibilitychange', pintar);
+// Indicadores ficam recolhidos até a pessoa pedir
+{
+  const grade = document.querySelector('#aba-turno>.grade');
+  const b = novo('button'); b.id = 'maisInfo'; b.type = 'button';
+  const pintar = aberto => { grade.hidden = !aberto; b.textContent = aberto ? 'Resumir ▲' : 'Mais informações ▼'; b.setAttribute('aria-expanded', aberto); };
+  b.onclick = () => { const abrir = grade.hidden; gravar('infoAberta', abrir); pintar(abrir); };
+  grade.before(b); pintar(!!ler('infoAberta'));
+  // Chave do widget: verde ligado, vermelho desligado
+  const app = window.AndroidApp;
+  if (!app || app.definirWidget) {
+    const caixa = novo('div', '<span>Widget flutuante</span><button type="button" id="widgetChave" role="switch" aria-label="Widget flutuante"><i></i></button>', 'caixa-widget');
+    const chave = caixa.querySelector('button');
+    const ligado = () => app ? app.widgetAtivo() : ler('widgetPrevia') !== false;
+    const marcar = () => chave.setAttribute('aria-checked', ligado());
+    chave.onclick = () => { const v = !ligado(); app ? app.definirWidget(v) : gravar('widgetPrevia', v); marcar(); };
+    grade.after(caixa); marcar();
+    document.addEventListener('visibilitychange', marcar);
+  }
 }
 // Custo por km no topo da aba Custos
 custosTela.querySelector('h2').after($('porKmInfo'));
+pintarFoto();
 </script>
 </body>
 </html>
