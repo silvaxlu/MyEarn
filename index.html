@@ -5,72 +5,181 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meu Turno</title>
 <style>
-:root{--bg:#f3f5f8;--card:#fff;--txt:#101828;--mut:#526077;--linha:#dde2ea;--cor:#3346d3;--sobre:#fff;--bom:#087a55;--ruim:#c0362c;--pausa:#9a5b00;color-scheme:light}
-:root[data-tema=escuro]{--bg:#0d1117;--card:#171d27;--txt:#eef1f6;--mut:#a3aec0;--linha:#2a3341;--cor:#8c9bff;--sobre:#0d1117;--bom:#4ed6a4;--ruim:#ff8a80;--pausa:#f5b547;color-scheme:dark}
+:root{--bg:#f8faf9;--sup:#fff;--suave:#e6f1f0;--txt:#10201f;--mut:#566765;--linha:#dfe7e5;--cor:#0b6e75;--sobre:#fff;--bom:#08784a;--ruim:#b93c2b;--custo:#b4532f;--pausa:#8f5700;color-scheme:light}
+:root[data-tema=escuro]{--bg:#0d1415;--sup:#152021;--suave:#17292a;--txt:#eaf2f1;--mut:#9fb2b0;--linha:#263435;--cor:#5cc9c9;--sobre:#06191a;--bom:#55d69c;--ruim:#ff8d7e;--custo:#f09a78;--pausa:#f4b64c;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0 auto;max-width:520px;padding:16px 16px 210px;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0 auto;max-width:520px;padding:14px 20px 175px;background:var(--bg);color:var(--txt);font:16px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 header,.par,.linha{display:flex;align-items:center;justify-content:space-between;gap:10px}
-h1{font-size:1.25rem;margin:0;flex:1}h2{font-size:1.05rem}
-.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#estado{font-size:.9rem;padding:4px 12px;border-radius:20px;border:1px solid currentColor;color:var(--mut)}
+h1{font-size:1.05rem;margin:0;flex:1}h2{font-size:1.25rem;margin:22px 0 6px;letter-spacing:-.02em}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#estado{display:flex;align-items:center;gap:6px;font-size:.85rem;font-weight:600;color:var(--mut)}
+#estado::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .andando #estado{color:var(--bom)}.pausado #estado{color:var(--pausa)}
-button{font:600 1rem system-ui;min-height:52px;border:1px solid var(--linha);border-radius:12px;background:var(--card);color:var(--txt);display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid var(--cor)}
-#temaBtn{min-height:40px;width:40px;padding:0}
-.principal{background:var(--cor);border-color:var(--cor);color:var(--sobre)}
-.heroi{text-align:center;padding:22px 0 14px;color:var(--mut)}
-.heroi strong{display:block;font-size:clamp(2.6rem,13vw,3.6rem);color:var(--bom);line-height:1.15}
+button{font:600 .95rem system-ui;min-height:48px;border:0;border-radius:99px;background:var(--suave);color:var(--txt);display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 16px;cursor:pointer;white-space:nowrap}
+button:active{opacity:.75}button:focus-visible,input:focus-visible{outline:3px solid var(--cor);outline-offset:2px}
+#temaBtn{min-height:40px;width:40px;padding:0;background:none}
+.principal{background:var(--cor);color:var(--sobre)}
+.heroi{padding:18px 0 4px;color:var(--mut);font-size:.95rem}
+.heroi strong{display:block;font-size:clamp(2.8rem,14vw,3.7rem);line-height:1.1;letter-spacing:-.04em;color:var(--txt)}
 .heroi strong.neg{color:var(--ruim)}
+.heroi .par{margin-top:12px;gap:0}.heroi .par>div{flex:1;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;font-size:.82rem}
+.heroi .par>div+div{border-left:1px solid var(--linha);padding-left:16px}
+.heroi .par br{display:none}.heroi .par .i{grid-row:span 2;width:24px;height:24px;color:var(--bom)}.heroi .par>div+div .i{color:var(--custo)}.heroi .par b{font-size:1.15rem;color:var(--txt)}
 .par>*{flex:1}
-.grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
-.card{background:var(--card);border-radius:14px;padding:12px 14px}
-.card span{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:.9rem}
-.card b{display:block;font-size:1.25rem;margin-top:4px}
-.largo{grid-column:1/-1}.destaque b{font-size:2rem;color:var(--cor)}
-.pausado .pausa{outline:2px solid var(--pausa)}.pausado .pausa b{color:var(--pausa)}
-#aviso{color:var(--mut);font-size:.9rem;text-align:center}
-input{font:600 1.1rem system-ui;width:120px;padding:11px;border:1px solid var(--linha);border-radius:10px;background:var(--bg);color:var(--txt);text-align:right}
-#valor{flex:1;min-width:0;font-size:1.5rem}
-label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0}
-.texto{background:none;border:0;color:var(--mut);min-height:44px;font-weight:500}
-.barra{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--linha);padding:10px 16px calc(8px + env(safe-area-inset-bottom))}
+.grade{display:grid;grid-template-columns:1fr 1fr;margin:12px 0}
+.card{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--linha)}
+.card span{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:.92rem}.card span .i{color:var(--cor)}.card b{font-size:1.05rem}
+.destaque{background:var(--suave);border:0;border-radius:16px;padding:12px 16px}.destaque span{color:var(--txt);font-weight:600}.destaque b{font-size:1.6rem;color:var(--cor)}
+.card:nth-child(2),.card:nth-child(3){grid-column:auto;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 0}
+.card:nth-child(2) b,.card:nth-child(3) b{font-size:1.75rem;font-weight:500;letter-spacing:-.02em}
+.card:nth-child(3){border-left:1px solid var(--linha);padding-left:18px}
+.pausado .pausa span,.pausado .pausa b,.pausado .pausa .i{color:var(--pausa)}
+#painel{padding:6px 0;border:0;display:block}
+#aviso{color:var(--mut);font-size:.82rem;text-align:center}
+input{font:600 1.15rem system-ui;width:96px;padding:8px 0;border:0;border-bottom:2px solid var(--linha);border-radius:0;background:none;color:var(--txt);text-align:right}
+input:focus{border-color:var(--cor)}
+#valor{flex:1;min-width:0;font-size:1.9rem;text-align:left}
+#lerPrint{background:none;color:var(--cor);border:1px dashed var(--cor)}
+.texto{background:none;color:var(--mut);font-weight:500;font-size:.85rem}
+label{display:flex;align-items:center;gap:14px;padding:16px 0}
+#lancar summary{font-weight:600;color:var(--cor);padding:12px 0;cursor:pointer}
+#lancar label{justify-content:space-between;padding:6px 0}#lancar input{width:160px}
+#aba-custos .card{display:block;padding:0;border:0}
+#aba-custos label{border-bottom:1px solid var(--linha)}#aba-custos label .i{width:26px;height:26px;color:var(--cor)}
+#aba-custos label span{flex:1}#aba-custos small{display:block;color:var(--mut)}
+.barra{position:fixed;bottom:0;left:0;right:0;background:var(--sup);border-top:1px solid var(--linha);padding:9px 16px calc(4px + env(safe-area-inset-bottom))}
 .barra>div{max-width:488px;margin:auto}
-nav{display:flex;margin-top:6px!important}nav button{flex:1;border:0;background:none;color:var(--mut);min-height:44px}
-nav button[aria-current=true]{color:var(--cor)}
-#botao{flex:1}#botao.ativo{background:var(--txt);color:var(--bg)}
-#resumo{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--bg);padding:20px max(16px,calc(50% - 244px))}
-.linha{padding:10px 0;border-bottom:1px solid var(--linha)}.linha span{color:var(--mut)}
-#historico .card{margin-bottom:10px}
+nav{display:flex;margin-top:5px!important}
+nav button{flex:1;flex-direction:column;gap:1px;background:none;border-radius:14px;color:var(--mut);min-height:48px;font-size:.78rem}
+nav button[aria-current=true]{color:var(--cor)}nav button[aria-current=true] .i{background:var(--suave);width:52px;height:26px;padding:3px 0;border-radius:20px}
+#botao{flex:1.6}#botao.ativo{background:var(--txt);color:var(--bg)}
+#resumo{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--bg);padding:20px max(20px,calc(50% - 240px)) 30px}
+#resumo h2{margin-top:0}#resumo .heroi{text-align:center;padding:8px 0 18px}#resumo .heroi strong{color:var(--bom)}#resumo .heroi strong.neg{color:var(--ruim)}
+.linha{padding:10px 0;border-bottom:1px solid var(--linha);font-size:.95rem}.linha span{color:var(--mut)}
+.turno{padding:16px 0;border-bottom:1px solid var(--linha)}
+.turno small{color:var(--mut)}.turno small .i{display:none}
+.semana{background:var(--suave);border:0;border-radius:22px;padding:18px}
+.dia{display:inline-block}.dia::first-letter{text-transform:uppercase}
+.turno .par>*{flex:none}.turno em{font-style:normal;font-size:.8rem;color:var(--pausa)}
+.valores{display:flex;gap:28px;margin:8px 0 10px}.valores b{display:block;font-size:1.5rem;letter-spacing:-.02em}
+.pos{color:var(--bom)}.neg{color:var(--ruim)}
+.blocos{display:flex;flex-wrap:wrap;gap:6px 16px}
+.blocos>div{display:flex;align-items:center;gap:5px;font-size:.85rem}
+.blocos .i{width:15px;height:15px;color:var(--cor)}.blocos span{color:var(--mut)}
+.semana .blocos{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--linha);padding-top:12px}
+.semana .blocos>div{display:grid;grid-template-columns:auto 1fr;column-gap:8px}.semana .blocos .i{grid-row:span 2;width:20px;height:20px}
+h3{font-size:1.05rem;margin:22px 0 4px}
+#aba-custos .card label input[type=text],#aba-custos input[type=date]{width:170px}
+#aba-custos p{color:var(--mut);font-size:.85rem;margin:8px 0}
+.form label{justify-content:space-between;padding:8px 0}.form input{width:170px;font-size:1rem}
+.sub{display:flex;gap:8px;margin-top:14px}.sub button{flex:1;min-height:42px}.sub button[aria-pressed=true]{background:var(--cor);color:var(--sobre)}
+.perigo{color:var(--ruim)}
+#confirma{position:fixed;inset:0;z-index:3;background:#0008;display:flex;align-items:center;justify-content:center;padding:24px}
+#confirma>div{background:var(--sup);border-radius:22px;padding:20px;width:100%;max-width:360px}
+.pizza{width:190px;height:190px;border-radius:50%;margin:14px auto;display:grid;place-items:center}
+.pizza div{width:126px;height:126px;border-radius:50%;background:var(--bg);display:grid;place-content:center;text-align:center}.pizza b{font-size:1.25rem}
+.nav-sem button{flex:none;width:48px}.nav-sem span{text-align:center}.nav-sem button:disabled{opacity:.3}
+.cor{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px}
+.bloco-g{margin:18px 0}.barras{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+.barras>div{flex:1;text-align:center;font-size:.72rem;color:var(--mut)}.col{height:110px;display:flex;gap:2px;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--linha);margin-bottom:4px}
+.col i{width:45%;max-width:22px;border-radius:5px 5px 0 0;background:var(--cor)}.col i.ant{background:var(--linha)}.col i.ruim{background:var(--ruim)}
+#perfilBtn{min-height:40px;width:40px;padding:0}#temaBtn+#perfilBtn .i{color:var(--cor)}
+#maisCusto{position:fixed;right:18px;bottom:calc(88px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;padding:0;font-size:2rem;z-index:1;box-shadow:0 4px 14px #0005}
+#folha{position:fixed;inset:0;background:#0007;z-index:5;display:flex;align-items:flex-end}#folha[hidden]{display:none}
+#folha>div{background:var(--bg);width:100%;max-height:90%;overflow:auto;padding:16px;border-radius:20px 20px 0 0;box-sizing:border-box}
+#folha select{width:100%;min-height:44px;font:inherit;background:var(--bg);color:inherit;border:1px solid var(--linha);border-radius:10px}
+.meta{height:10px;border-radius:9px;background:var(--linha);overflow:hidden;margin:4px 0 12px}.meta i{display:block;height:100%;background:var(--cor)}
 </style>
 </head>
 <body>
-<svg hidden><symbol id="relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="carro" viewBox="0 0 24 24"><path d="M5 16v2m14-2v2M3 16v-4l2-5h14l2 5v4zM3 12h18"/></symbol><symbol id="carteira" viewBox="0 0 24 24"><path d="M3 7h15v3M3 7v12h18v-9H5a2 2 0 010-4l11-2M16 14h1"/></symbol><symbol id="bomba" viewBox="0 0 24 24"><path d="M4 21V4h10v17M3 21h12M4 10h10M14 8l4 3v6a2 2 0 003 0V9l-3-3"/></symbol><symbol id="grafico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 15l4-4 3 2 5-6"/></symbol><symbol id="play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol><symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol><symbol id="check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol><symbol id="tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7M12 12h9M12 16h7"/></symbol></svg>
-<header><h1>Meu Turno</h1><span id="estado">Fora de turno</span><button id="temaBtn" aria-label="Alternar tema"><svg class="i"><use href="#tema"/></svg></button></header>
+<svg hidden><symbol id="pessoa" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol><symbol id="volante" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3 11h7M14 11h7M12 14v7"/></symbol><symbol id="agenda" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol><symbol id="mais" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol><symbol id="relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="carro" viewBox="0 0 24 24"><path d="M5 16v2m14-2v2M3 16v-4l2-5h14l2 5v4zM3 12h18"/></symbol><symbol id="carteira" viewBox="0 0 24 24"><path d="M3 7h15v3M3 7v12h18v-9H5a2 2 0 010-4l11-2M16 14h1"/></symbol><symbol id="bomba" viewBox="0 0 24 24"><path d="M4 21V4h10v17M3 21h12M4 10h10M14 8l4 3v6a2 2 0 003 0V9l-3-3"/></symbol><symbol id="grafico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 15l4-4 3 2 5-6"/></symbol><symbol id="play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol><symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol><symbol id="check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol><symbol id="tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7M12 12h9M12 16h7"/></symbol></svg>
+<header><h1>Meu Turno</h1><span id="estado">Fora de turno</span><button id="temaBtn" aria-label="Alternar tema"><svg class="i"><use href="#tema"/></svg></button><button id="perfilBtn" aria-label="Perfil"><svg class="i"><use href="#pessoa"/></svg></button></header>
 <main id="aba-turno">
  <div class="heroi">Lucro atual<strong id="lucro">R$ 0,00</strong>
   <div class="par"><div><svg class="i"><use href="#carteira"/></svg><br>Ganhos brutos<br><b id="ganhos">—</b></div><div><svg class="i"><use href="#bomba"/></svg><br>Custos totais<br><b id="custo">—</b></div></div></div>
  <div class="grade"><div class="card largo destaque"><span><svg class="i"><use href="#grafico"/></svg>Lucro por hora</span><b id="hora">—</b></div>
   <div class="card "><span><svg class="i"><use href="#relogio"/></svg>Trabalhado</span><b id="tempo">—</b></div><div class="card pausa"><span><svg class="i"><use href="#pause"/></svg>Pausa</span><b id="pausaTempo">—</b></div>
   <div class="card "><span><svg class="i"><use href="#carro"/></svg>Distância</span><b id="dist">—</b></div><div class="card "><span><svg class="i"><use href="#carteira"/></svg>Bruto por km</span><b id="brutoKm">—</b></div>
-  <div class="card largo"><span><svg class="i"><use href="#grafico"/></svg>Lucro por km</span><b id="lucroKm">—</b></div></div>
+  <div class="card"><span><svg class="i"><use href="#grafico"/></svg>Lucro por km</span><b id="lucroKm">—</b></div>
+  <div class="card"><span><svg class="i"><use href="#carteira"/></svg>Bruto por hora</span><b id="brutoHora">—</b></div></div>
  <section class="card" id="painel" hidden>
   <div class="linha"><label for="valor" style="padding:0">Valor da corrida (R$)</label><span id="qtd">0 corridas</span></div>
-  <div class="par" style="margin-top:10px"><input id="valor" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"><button id="somar" class="principal" style="flex:none">Adicionar</button></div>
+  <div class="par" style="margin-top:10px"><input id="valor" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"><button id="somar" class="principal" style="flex:none"><svg class="i"><use href="#mais"/></svg>Adicionar</button></div>
+  <label for="total" style="display:block;padding:14px 0 6px">Ou o total que aparece na Uber (R$)</label>
+  <input id="total" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Substitui a soma das corridas" style="width:100%">
   <button id="lerPrint" style="width:100%;margin-top:10px">Ler print da corrida</button>
   <input id="foto" type="file" accept="image/*" hidden>
   <div class="par"><button id="desfazer" class="texto">Remover última</button><button id="simular" class="texto">Simular percurso</button></div>
  </section>
+ <h3>Metas de lucro</h3><div id="metas"></div><details><summary>Definir metas</summary><label>Meta diária (R$)<input id="metaDia" type="number" inputmode="decimal" min="0" step="any"></label><label>Meta mensal (R$)<input id="metaMes" type="number" inputmode="decimal" min="0" step="any"></label></details>
+ <details><summary>Calculadora de corrida</summary><label>Valor (R$)<input id="cvValor" type="number" inputmode="decimal" min="0" step="any"></label><label>Distância total (km)<input id="cvKm" type="number" inputmode="decimal" min="0" step="any"></label><label>Tempo (minutos)<input id="cvMin" type="number" inputmode="decimal" min="0" step="any"></label><div id="cvRes"></div></details>
+ <h3>Custos detalhados</h3><div class="sub" id="escopo"><button data-e="turno" aria-pressed="true">Turno atual</button><button data-e="dia" aria-pressed="false">Hoje</button></div><div id="pizzaAgora"></div>
  <p id="aviso" role="status">Toque em iniciar e permita o acesso à localização.</p>
 </main>
-<main id="aba-custos" hidden><h2>Custos do veículo</h2><section class="card">
- <label>Consumo (km/L)<input id="consumo" type="number" inputmode="decimal" min="1" step="0.1" value="9"></label>
- <label>Combustível (R$/L)<input id="preco" type="number" inputmode="decimal" min="0" step="0.01" value="4.59"></label>
- <label>Outros custos (R$)<input id="outros" type="number" inputmode="decimal" min="0" step="0.01" value="0"></label>
+<main id="aba-custos" hidden><h2>Custos da semana</h2><div id="pizzaSemana"></div><h2>Abastecimentos</h2><details><summary>Registrar abastecimento</summary><label>Data<input id="abData" type="date" inputmode="decimal" min="0" step="any"></label><label>Litros<input id="abLitros" type="number" inputmode="decimal" min="0" step="any"></label><label>Valor total (R$)<input id="abValor" type="number" inputmode="decimal" min="0" step="any"></label><label>Km no painel<input id="abOdo" type="number" inputmode="decimal" min="0" step="any"></label>
+ <p>Para o km/L ficar certo, complete o tanque.</p><p id="abAviso" role="status"></p><button id="abSalvar" class="principal" style="width:100%">Salvar</button></details><div id="abLista"></div><h2>Custos do veículo</h2><section class="card">
+ <label><svg class="i"><use href="#carro"/></svg><span>Consumo<small>km por litro</small></span><input id="consumo" type="number" inputmode="decimal" min="1" step="0.1" value="9"></label>
+ <label><svg class="i"><use href="#bomba"/></svg><span>Combustível<small>R$ por litro</small></span><input id="preco" type="number" inputmode="decimal" min="0" step="0.01" value="4.59"></label>
+ <label><svg class="i"><use href="#carteira"/></svg><span>Outros custos<small>R$ no turno</small></span><input id="outros" type="number" inputmode="decimal" min="0" step="0.01" value="0"></label>
+</section>
+<h3>IPVA e pneus (opcional)</h3><section class="card form">
+ <label>IPVA por ano (R$)<input id="ipva" type="number" inputmode="decimal" min="0" step="0.01"></label>
+<label>Km rodados por ano<input id="kmAno" type="number" inputmode="numeric" min="0" step="1"></label>
+<label>Valor dos pneus (R$)<input id="pneuValor" type="number" inputmode="decimal" min="0" step="0.01"></label>
+ <label>Vida útil (km)<input id="pneuKm" type="number" inputmode="numeric" min="0" step="1"></label>
+</section>
+<h3>Troca de óleo (opcional)</h3><section class="card form">
+ <label>Valor da troca (R$)<input id="oleoValor" type="number" inputmode="decimal" min="0" step="0.01"></label>
+ <label>Trocar a cada (km)<input id="oleoKm" type="number" inputmode="numeric" min="0" step="1"></label>
+ <p id="oleoStatus"></p><button id="oleoTrocado" style="width:100%">Troquei o óleo hoje</button>
+</section>
+<p id="porKmInfo"></p>
+<h3>Outras despesas</h3><div id="gaLista"></div><p id="gaVazio">Toque em + para lançar.</p>
+<button id="maisCusto" class="principal" aria-label="Adicionar custo">+</button>
+<div id="folha" hidden><div class="form"><h3>Novo custo</h3>
+ <label>Tipo<select id="gaTipo"></select></label>
+ <label>Data<input id="gaData" type="date"></label>
+ <label>Valor (R$)<input id="gaValor" type="number" inputmode="decimal" min="0" step="0.01"></label>
+ <label>Observação (opcional)<input id="gaDesc" type="text" maxlength="60"></label>
+ <p id="gaAviso" role="status"></p><button id="gaSalvar" class="principal" style="width:100%">Salvar</button>
+ <button id="gaFechar" class="texto" style="width:100%">Cancelar</button></div></div>
+<h3>Manutenções</h3><section class="card form">
+ <label>Data<input id="maData" type="date"></label>
+ <label>Descrição<input id="maDesc" type="text" maxlength="60"></label>
+ <label>Valor (R$)<input id="maValor" type="number" inputmode="decimal" min="0" step="0.01"></label>
+ <p id="maAviso" role="status"></p><button id="maSalvar" class="principal" style="width:100%">Lançar manutenção</button>
+ <div id="maLista"></div>
+</section>
+<h3>Limpeza do carro</h3><section class="card form">
+ <label>Data<input id="liData" type="date"></label>
+ <label>Valor (R$)<input id="liValor" type="number" inputmode="decimal" min="0" step="0.01"></label>
+ <p id="liAviso" role="status"></p><button id="liSalvar" class="principal" style="width:100%">Lançar limpeza</button>
+ <div id="liLista"></div>
+</section>
+<h3>Backup dos dados</h3><section class="card form">
+ <p>Salva histórico, corridas, arquivados, custos e lançamentos. Faça antes de trocar de versão ou reinstalar.</p>
+ <button id="exportar" class="principal" style="width:100%">Exportar para arquivo</button>
+ <button id="copiar" style="width:100%;margin-top:8px">Copiar como texto</button>
+ <button id="importar" style="width:100%;margin-top:8px">Importar de arquivo</button>
+ <input id="arqBackup" type="file" hidden>
+ <textarea id="textoBackup" rows="4" placeholder="Ou cole aqui o texto do backup" style="width:100%;margin-top:12px;box-sizing:border-box"></textarea>
+ <button id="importarTexto" style="width:100%;margin-top:8px">Importar texto colado</button>
+ <p id="bkAviso" role="status"></p>
 </section></main>
-<main id="aba-hist" hidden><h2>Histórico</h2><div id="historico"></div></main>
+<main id="aba-hist" hidden><h2>Histórico</h2><div class="sub"><button id="verTurnos" aria-pressed="true">Turnos</button><button id="verArq" aria-pressed="false">Arquivados</button></div><div id="arquivados" hidden></div><details id="lancar"><summary>Lançar um dia</summary>
+<label>Data<input id="mData" type="date"></label>
+<label>Km rodados<input id="mKm" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Ganhos (R$)<input id="mGanhos" type="number" inputmode="decimal" min="0" step="0.01"></label>
+<label>Início (opcional)<input id="mIni" type="time"></label>
+<label>Fim (opcional)<input id="mFim" type="time"></label>
+<label>Corridas (opcional)<input id="mCorridas" type="number" inputmode="numeric" min="0" step="1"></label>
+<p id="mPrevia" role="status"></p>
+<button id="mSalvar" class="principal" style="width:100%">Salvar dia</button>
+</details><div id="historico"></div></main>
 <div id="resumo" hidden></div>
+<div id="confirma" hidden role="dialog" aria-modal="true"><div><h3 id="confirmaTitulo" style="margin-top:0">Tem certeza?</h3><p id="confirmaTexto"></p><input id="novoTotal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00" style="width:100%;margin-bottom:12px" hidden><div class="par"><button id="nao">Cancelar</button><button id="sim" class="principal">Sim</button></div></div></div>
 <div class="barra"><div class="par" id="acoes"><button id="pausa" hidden></button><button id="botao" class="principal"></button></div>
-<div><nav><button data-aba="turno" aria-current="true"><svg class="i"><use href="#relogio"/></svg>Turno</button><button data-aba="custos"><svg class="i"><use href="#bomba"/></svg>Custos</button><button data-aba="hist"><svg class="i"><use href="#grafico"/></svg>Histórico</button></nav></div></div>
+<div><nav><button data-aba="turno" aria-current="true"><svg class="i"><use href="#relogio"/></svg>Turno</button><button data-aba="custos"><svg class="i"><use href="#bomba"/></svg>Custos</button><button data-aba="hist"><svg class="i"><use href="#agenda"/></svg>Histórico</button></nav></div></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -89,21 +198,24 @@ const duracao = ms => {
   return [s / 3600, s / 60 % 60, s % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':');
 };
 
+// Indicadores do turno, usados em tempo real e no resumo final
 function calcular(t, ate) {
   const tempo = trabalhado(t, ate), kms = t.metros / 1000;
-  const ganhos = t.corridas.reduce((soma, v) => soma + v, 0);
-  const custo = kms / (num('consumo') || 1) * num('preco') + num('outros');
-  return {tempo, ganhos, custo, lucro: ganhos - custo};
+  const ganhos = t.total || t.corridas.reduce((soma, v) => soma + v, 0);
+  const custo = custoKm(kms) + num('outros');
+  return {tempo, ganhos, custo, lucro: ganhos - custo, det: {...dividir(kms), outros: num('outros')}};
 }
 
 function indicadores(r, metros) {
   const horas = Math.floor(r.tempo / 1000) / 3600, kms = metros / 1000;
   const porKm = v => kms >= 0.1 ? brl(v / kms) : '—';
-  return {hora: horas >= 1/60 ? brl(r.lucro / horas) : '—', brutoKm: porKm(r.ganhos), lucroKm: porKm(r.lucro)};
+  const porHora = v => horas >= 1/60 ? brl(v / horas) : '—';
+  return {hora: porHora(r.lucro), brutoHora: porHora(r.ganhos), brutoKm: porKm(r.ganhos), lucroKm: porKm(r.lucro)};
 }
 
 const html = linhas => linhas.map(([a, b]) => `<div class="linha"><span>${a}</span><b>${b}</b></div>`).join('');
 
+// Fórmula de Haversine: distância em metros entre duas coordenadas
 function distancia(a, b) {
   const rad = g => g * Math.PI / 180;
   const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
@@ -118,9 +230,9 @@ function novaPosicao({coords, timestamp}) {
   $('aviso').textContent = 'Registrando. Mantenha esta tela aberta.';
   if (!ultimo) { ultimo = p; return; }
   const d = distancia(ultimo, p);
-  if (d < Math.max(10, coords.accuracy)) return;
+  if (d < Math.max(10, coords.accuracy)) return;             // ignora oscilação parado
   const velocidade = d / Math.max(1, (p.t - ultimo.t) / 1000);
-  if (velocidade < 55) { turno.metros += d; gravar('turno', turno); }
+  if (velocidade < 55) { turno.metros += d; gravar('turno', turno); } // descarta saltos
   ultimo = p;
   atualizar();
 }
@@ -131,7 +243,22 @@ function erroGPS(e) {
     : 'Não foi possível obter a localização. Verifique se o GPS está ligado.';
 }
 
+// No app Android, o GPS roda em um serviço que continua em segundo plano
+function sincronizar() {
+  if (!window.AndroidApp?.servico) return;
+  if (!turno) { AndroidApp.pararServico(); return; }
+  const novos = AndroidApp.metros();
+  if (novos > 0) { turno.metros += novos; gravar('turno', turno); }
+  const rapidas = AndroidApp.corridas ? JSON.parse(AndroidApp.corridas()) : [];
+  if (rapidas.length) { turno.corridas.push(...rapidas); gravar('turno', turno); }
+  const c = calcular(turno, turno.pausadoEm || Date.now());
+  AndroidApp.servico(JSON.stringify({inicio: turno.inicio, pausado: turno.pausado, pausadoEm: turno.pausadoEm || 0,
+    metros: turno.metros, ganhos: c.ganhos, porKm: custoKm(1), fixo: num('outros'), simulando}));
+}
+
 function atualizar() {
+  sincronizar();
+  queueMicrotask(desenharAgora);
   const agora = Date.now();
   const t = turno || {inicio: agora, metros: 0, corridas: []};
   const ate = t.pausadoEm || agora;
@@ -143,15 +270,18 @@ function atualizar() {
   for (const id in valores) $(id).textContent = valores[id];
   $('lucro').className = c.lucro < 0 ? 'neg' : '';
   $('desfazer').style.visibility = n ? 'visible' : 'hidden';
+  if (document.activeElement !== $('total')) $('total').value = t.total || '';
 }
 
 async function manterTela() {
   try { trava = await navigator.wakeLock.request('screen'); } catch {}
 }
 
+// Tempo trabalhado: do início até agora, sem contar as pausas
 const trabalhado = (t, ate) => ate - t.inicio - (t.pausado || 0);
 
 function rastrear() {
+  if (window.AndroidApp?.servico) { $('aviso').textContent = 'GPS ativo, também em segundo plano.'; return; }
   if (!navigator.geolocation) { $('aviso').textContent = 'Sem suporte a localização neste navegador.'; return; }
   $('aviso').textContent = 'Buscando sinal de GPS.';
   vigia = navigator.geolocation.watchPosition(novaPosicao, erroGPS,
@@ -161,7 +291,7 @@ function rastrear() {
 
 function parar() {
   if (vigia !== null) navigator.geolocation.clearWatch(vigia);
-  vigia = ultimo = null;
+  vigia = ultimo = null;   // o trajeto feito na pausa não é contado
   trava?.release().catch(() => {});
 }
 
@@ -183,6 +313,7 @@ function ligar() {
   botoes();
   atualizar();
   relogio = setInterval(() => {
+    // Modo de teste: soma 100 m por segundo, sem usar o GPS
     if (simulando && !turno.pausadoEm) { turno.metros += 100; turno.simulado = true; gravar('turno', turno); }
     atualizar();
   }, 1000);
@@ -195,6 +326,7 @@ function alternarPausa() {
     turno.pausadoEm = null;
     rastrear();
   } else {
+    sincronizar();
     turno.pausadoEm = Date.now();
     parar();
     $('aviso').textContent = 'Turno pausado.';
@@ -205,8 +337,9 @@ function alternarPausa() {
 }
 
 function finalizar() {
+  sincronizar();
   const fim = Date.now();
-  const r = {inicio: turno.inicio, fim, metros: turno.metros, corridas: turno.corridas,
+  const r = {inicio: turno.inicio, fim, metros: turno.metros, corridas: turno.corridas, total: turno.total,
     ...calcular(turno, turno.pausadoEm || fim)};
   parar();
   clearInterval(relogio);
@@ -215,6 +348,7 @@ function finalizar() {
   $('simular').textContent = 'Simular percurso';
   turno = null;
   gravar('turno', null);
+  r.id = novoId();
   historico.unshift(r);
   gravar('historico', historico);
   botoes();
@@ -224,24 +358,147 @@ function finalizar() {
   $('aviso').textContent = 'Turno finalizado e salvo no histórico.';
 }
 
+// Soma os turnos da semana atual (segunda a domingo)
+function resumoSemana() {
+  const seg = new Date();
+  seg.setHours(0, 0, 0, 0);
+  seg.setDate(seg.getDate() - (seg.getDay() + 6) % 7);
+  const prox = new Date(seg);
+  prox.setDate(prox.getDate() + 7);
+  const dom = new Date(prox - 1);
+  const lista = historico.filter(r => r.inicio >= seg.getTime() && r.inicio < prox.getTime());
+  const soma = f => lista.reduce((total, r) => total + (f(r) || 0), 0);
+  const t = {tempo: soma(r => r.tempo), ganhos: soma(r => r.ganhos), custo: soma(r => r.custo),
+    lucro: soma(r => r.lucro ?? r.ganhos - r.custo)};
+  const metros = soma(r => r.metros), ind = indicadores(t, metros);
+  // Por hora considera só os turnos que têm horas informadas
+  const comHoras = lista.filter(r => r.tempo > 0);
+  const total = f => comHoras.reduce((a, r) => a + f(r), 0);
+  const h = indicadores({tempo: t.tempo, ganhos: total(r => r.ganhos), lucro: total(r => r.lucro ?? r.ganhos - r.custo)}, metros);
+  const dia = d => d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+  const sim = lista.filter(r => r.simulado).length;
+  const ini = seg.toLocaleDateString('sv'), fimSem = dom.toLocaleDateString('sv');
+  const despesas = [...manut, ...limpeza, ...gastos].filter(g => g.data >= ini && g.data <= fimSem).reduce((a, g) => a + g.valor, 0);
+  const bloco = (icn, nome, valor) => `<div>${icone(icn)}<span>${nome}</span><b>${valor}</b></div>`;
+  return `<section class="turno semana">
+    <strong class="dia">Semana atual</strong><br><small>${dia(seg)} a ${dia(dom)}${sim ? `, inclui ${sim} simulado(s)` : ''}</small>
+    <div class="valores"><div><small>Ganhos</small><b>${brl(t.ganhos)}</b></div>
+      <div><small>Lucro</small><b class="${t.lucro < 0 ? 'neg' : 'pos'}">${brl(t.lucro)}</b></div></div>
+    <div class="blocos">${bloco('bomba', 'Custos', brl(t.custo))}${bloco('agenda', 'Turnos', lista.length)}
+      ${bloco('relogio', 'Tempo', duracao(t.tempo))}${bloco('pause', 'Pausa', duracao(soma(r => r.fim - r.inicio - r.tempo)))}
+      ${bloco('carro', 'Distância', km(metros))}${bloco('volante', 'Corridas', soma(r => r.corridas?.length))}
+      ${bloco('carteira', 'Ganho por km', ind.brutoKm)}${bloco('grafico', 'Lucro por km', ind.lucroKm)}
+      ${bloco('carteira', 'Ganho por hora', h.brutoHora)}${bloco('grafico', 'Lucro por hora', h.hora)}</div>
+    ${despesas ? `<div class="linha"><span>Outras despesas</span><b>${brl(despesas)}</b></div><div class="linha"><span>Saldo após esses gastos</span><b class="${t.lucro - despesas < 0 ? 'neg' : 'pos'}">${brl(t.lucro - despesas)}</b></div>` : ''}
+  </section>${graficos()}<h2>Turnos</h2>`;
+}
+
 function listar() {
-  $('historico').innerHTML = historico.map(r => {
-    const dia = new Date(r.inicio).toLocaleDateString('pt-BR', {weekday:'long', day:'2-digit', month:'2-digit', year:'numeric'});
-    return `<div class="card"><span>${dia}${r.simulado ? ' (simulado)' : ''}</span><b>${brl(r.ganhos)}</b>
-      <span>Trabalho ${duracao(r.tempo)}, pausa ${duracao(r.fim - r.inicio - r.tempo)}</span></div>`;
-  }).join('') || '<p>Nenhum turno finalizado ainda.</p>';
+  queueMicrotask(desenharMetas);
+  $('historico').innerHTML = resumoSemana() + (historico.map(r => {
+    const d = new Date(r.inicio);
+    const semana = d.toLocaleDateString('pt-BR', {weekday:'long'});
+    const lucro = r.lucro ?? r.ganhos - r.custo, metros = r.metros || 0;
+    const ind = indicadores({tempo: r.tempo, ganhos: r.ganhos, lucro}, metros);
+    const bloco = (icn, nome, valor) => `<div>${icone(icn)}<span>${nome}</span><b>${valor}</b></div>`;
+    return `<article class="turno">
+      <div class="par"><div><strong class="dia">${semana}</strong><br><small>${d.toLocaleDateString('pt-BR')}</small></div>
+        ${r.simulado ? '<em>Simulado</em>' : r.manual ? '<em>Manual</em>' : ''}</div>
+      <div class="valores"><div><small>Ganhos</small><b>${brl(r.ganhos)}</b></div>
+        <div><small>Lucro</small><b class="${lucro < 0 ? 'neg' : 'pos'}">${brl(lucro)}</b></div></div>
+      <div class="blocos">${bloco('relogio', 'Tempo', duracao(r.tempo))}
+        ${bloco('carro', 'Distância', km(metros))}
+        ${bloco('carteira', 'Ganho por km', ind.brutoKm)}
+        ${bloco('grafico', 'Lucro por hora', ind.hora)}
+        ${bloco('volante', 'Corridas', r.total && !r.corridas.length ? '—' : r.corridas?.length ?? '—')}
+        ${bloco('pause', 'Pausa', duracao(r.fim - r.inicio - r.tempo))}</div>
+      <button class="texto" data-total="${r.id}">Informar total da Uber</button>
+      <button class="texto perigo" data-excluir="${r.id}">Excluir turno</button>
+    </article>`;
+  }).join('') || '<p>Nenhum turno finalizado ainda.</p>');
+}
+
+// Lançamento manual de um dia que não foi registrado pelo app
+function diaManual() {
+  const kms = num('mKm'), ganhos = num('mGanhos'), n = Math.floor(num('mCorridas'));
+  const ini = $('mIni').value, fimH = $('mFim').value;
+  const inicio = new Date($('mData').value + 'T' + (ini || '12:00')).getTime();
+  // Fim menor que o início significa que o turno passou da meia-noite
+  let tempo = ini && fimH ? new Date($('mData').value + 'T' + fimH).getTime() - inicio : 0;
+  if (tempo < 0) tempo += 86400000;
+  const custo = custoKm(kms);
+  return {det: dividir(kms), inicio, fim: inicio + tempo, tempo, metros: kms * 1000, ganhos, custo, lucro: ganhos - custo,
+    corridas: n ? Array(n).fill(ganhos / n) : undefined, manual: true};
+}
+
+function previa() {
+  const d = diaManual(), i = indicadores(d, d.metros);
+  $('mPrevia').textContent = `Custo ${brl(d.custo)} · Lucro ${brl(d.lucro)} · Ganho/km ${i.brutoKm} · Lucro/hora ${i.hora}`;
+}
+
+const hoje = new Date().toLocaleDateString('sv');
+$('mData').max = $('mData').value = hoje;
+$('lancar').oninput = previa;
+$('lancar').ontoggle = previa;
+$('mSalvar').onclick = () => {
+  const data = $('mData').value;
+  if (!data || data > $('mData').max || !num('mKm') || !num('mGanhos')) {
+    $('mPrevia').textContent = 'Preencha uma data até hoje, os km e os ganhos.'; return;
+  }
+  historico.push({...diaManual(), id: novoId()});
+  historico.sort((a, b) => b.inicio - a.inicio);
+  gravar('historico', historico);
+  ['mKm','mGanhos','mIni','mFim','mCorridas'].forEach(id => $(id).value = '');
+  $('mPrevia').textContent = 'Dia salvo no histórico.';
+  listar();
+};
+// Desenha o resumo em uma imagem e abre o compartilhamento do celular
+function compartilhar(titulo, lucro, linhas) {
+  const c = document.createElement('canvas');
+  c.width = 1080; c.height = 470 + linhas.length * 90;
+  const x = c.getContext('2d');
+  const texto = (t, px, y, tam, cor, lado = 'left') => {
+    x.font = `600 ${tam}px system-ui, sans-serif`;
+    x.fillStyle = cor; x.textAlign = lado; x.fillText(t, px, y);
+  };
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  texto('Meu Turno', 540, 100, 56, '#0b6e75', 'center');
+  texto(titulo, 540, 170, 40, '#526077', 'center');
+  texto('Lucro final', 540, 260, 36, '#526077', 'center');
+  texto(lucro, 540, 370, 100, '#101828', 'center');
+  linhas.forEach(([a, b], n) => {
+    texto(a, 80, 480 + n * 90, 38, '#526077');
+    texto(String(b), 1000, 480 + n * 90, 38, '#101828', 'right');
+  });
+  if (window.AndroidApp) { AndroidApp.compartilhar(c.toDataURL('image/png').split(',')[1]); return; }
+  c.toBlob(async blob => {
+    const arquivo = new File([blob], 'meu-turno.png', {type: 'image/png'});
+    if (navigator.canShare?.({files: [arquivo]})) {
+      try { await navigator.share({files: [arquivo]}); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = arquivo.name; a.click();
+    $('avisoFoto').textContent = 'Imagem baixada. Se não aparecer, atualize o APK.';
+  });
 }
 
 function mostrar(r) {
   const data = t => new Date(t).toLocaleString('pt-BR', {dateStyle:'short', timeStyle:'short'});
   const i = indicadores(r, r.metros);
-  $('resumo').innerHTML = `<h2>Resumo do turno${r.simulado ? ' (simulado)' : ''}</h2>
-    <div class="heroi">Lucro final<strong class="${r.lucro < 0 ? 'neg' : ''}">${brl(r.lucro)}</strong></div>` + html([
+  const titulo = 'Resumo do turno' + (r.simulado ? ' (simulado)' : '');
+  const linhas = [
     ['Ganhos brutos', brl(r.ganhos)], ['Custos totais', brl(r.custo)], ['Lucro por hora', i.hora],
-    ['Ganho bruto por km', i.brutoKm], ['Lucro por km', i.lucroKm], ['Distância', km(r.metros)],
-    ['Corridas', r.corridas.length], ['Tempo trabalhado', duracao(r.tempo)],
+    ['Ganho bruto por hora', i.brutoHora], ['Ganho bruto por km', i.brutoKm], ['Lucro por km', i.lucroKm],
+    ['Distância', km(r.metros)], ['Corridas', r.total && !r.corridas.length ? '—' : r.corridas.length], ['Tempo trabalhado', duracao(r.tempo)],
     ['Tempo em pausa', duracao(r.fim - r.inicio - r.tempo)], ['Início', data(r.inicio)], ['Encerramento', data(r.fim)]
-  ]) + '<p><button class="principal" style="width:100%" onclick="this.closest(\'#resumo\').hidden=true">Fechar resumo</button></p>';
+  ];
+  $('resumo').innerHTML = `<h2>${titulo}</h2>
+    <div class="heroi">Lucro final<strong class="${r.lucro < 0 ? 'neg' : ''}">${brl(r.lucro)}</strong></div>` + html(linhas) +
+    `<p><button id="compartilhar" class="principal" style="width:100%">Compartilhar como foto</button></p>
+     <p id="avisoFoto" role="status"></p><p><button id="fechar" style="width:100%">Fechar resumo</button></p>`;
+  $('fechar').onclick = () => $('resumo').hidden = true;
+  $('compartilhar').onclick = () => compartilhar(titulo, brl(r.lucro), linhas);
   $('resumo').hidden = false;
 }
 
@@ -261,11 +518,13 @@ $('botao').onclick = () => {
 };
 $('pausa').onclick = alternarPausa;
 
+// Primeiro valor em R$ que não seja preço por km ou por hora
 function valorDoTexto(texto) {
   const m = texto.match(/R\s?[$S]\s*(\d{1,4}[.,]\d{2})(?!\d|\s*\/)/);
   return m ? Number(m[1].replace(',', '.')) : null;
 }
 
+// A biblioteca de leitura (OCR) só é baixada no primeiro uso
 function carregarOCR() {
   if (window.Tesseract) return Promise.resolve();
   return new Promise((ok, falha) => {
@@ -277,6 +536,7 @@ function carregarOCR() {
   });
 }
 
+// Evita que a leitura fique esperando para sempre se um download travar
 const limite = p => Promise.race([p, new Promise((_, falha) =>
   setTimeout(() => falha(new Error('tempo esgotado')), 60000))]);
 
@@ -307,7 +567,7 @@ $('foto').onchange = async () => {
 };
 $('simular').onclick = () => {
   simulando = !simulando;
-  ultimo = null;
+  ultimo = null;   // evita somar um salto ao voltar para o GPS
   $('simular').textContent = simulando ? 'Parar simulação' : 'Simular percurso';
   $('aviso').textContent = simulando ? 'Simulação ligada: os km são fictícios.' : 'Simulação desligada.';
 };
@@ -321,15 +581,456 @@ $('somar').onclick = () => {
   $('aviso').textContent = `Corrida de ${brl(v)} adicionada.`;
   salvarCorridas();
 };
+$('total').oninput = () => { turno.total = num('total'); salvarCorridas(); };
 $('desfazer').onclick = () => { turno.corridas.pop(); salvarCorridas(); };
 
 document.addEventListener('visibilitychange', () => { if (turno && !turno.pausadoEm && !document.hidden) manterTela(); });
 campos.forEach(id => $(id).oninput = () => { gravar('campos', campos.map(c => $(c).value)); if (turno) atualizar(); });
 
+// Custo por km: combustível + pneus + óleo (os opcionais só contam se preenchidos)
+function custoKm(kms) {
+  const rateio = (v, k) => num(k) ? num(v) / num(k) : 0;
+  return kms * (num('preco') / (num('consumo') || 1) + rateio('pneuValor', 'pneuKm') + rateio('oleoValor', 'oleoKm') + rateio('ipva', 'kmAno'));
+}
+
+// Custo estimado de cada categoria para uma distância
+function dividir(kms) {
+  const rateio = (v, k) => num(k) ? num(v) / num(k) * kms : 0;
+  return {comb: kms * num('preco') / (num('consumo') || 1), pneu: rateio('pneuValor', 'pneuKm'),
+    oleo: rateio('oleoValor', 'oleoKm'), ipva: rateio('ipva', 'kmAno'), outros: 0};
+}
+const CATS = [['comb','Combustível','#0b8f99'],['pneu','Pneus','#7a62c9'],['oleo','Óleo','#d99a1e'],['ipva','IPVA','#3d74c4'],
+  ['outros','Outros do turno','#8a9694'],['manut','Manutenção','#cf5a3c'],['limpeza','Limpeza','#3fa66a'],
+  ['pedagio','Pedágio','#c2457e'],['estac','Estacionamento','#5b6ee1'],['multa','Multas','#a62f2f'],['seguro','Seguro','#8a6d3b'],['aluguel','Aluguel do carro','#2f4858']];
+const TIPOS = CATS.slice(-5);
+let semanaAtras = 0, escopo = 'turno', metrica = 'lucro', visao = 'dia';
+function partes(r) {
+  if (r.det) return r.det;
+  const total = r.custo ?? r.ganhos - r.lucro, d = dividir((r.metros || 0) / 1000);
+  const base = d.comb + d.pneu + d.oleo + d.ipva;
+  if (total > base) d.outros = total - base;
+  else for (const k in d) d[k] *= base ? total / base : 0;
+  return d;
+}
+function pizza(soma, vazio) {
+  const itens = CATS.map(([k, nome, cor]) => ({nome, cor, v: soma[k] || 0})).filter(i => i.v >= 0.005).sort((x, y) => y.v - x.v);
+  const total = itens.reduce((t, i) => t + i.v, 0);
+  if (!total) return `<p>${vazio}</p>`;
+  let ang = 0;
+  const fatias = itens.map(i => `${i.cor} ${ang}% ${ang += i.v / total * 100}%`).join(',');
+  return `<div class="pizza" style="background:conic-gradient(${fatias})"><div><small>Total</small><b>${brl(total)}</b></div></div>` +
+    itens.map(i => `<div class="linha"><span><i class="cor" style="background:${i.cor}"></i>${i.nome} · ${Math.round(i.v / total * 100)}%</span><b>${brl(i.v)}</b></div>`).join('');
+}
+let ultimaPizza;
+function desenharAgora() {
+  desenharMetas();
+  const soma = {}, juntar = d => { for (const k in d) soma[k] = (soma[k] || 0) + d[k]; };
+  const atual = turno ? {...dividir(turno.metros / 1000), outros: num('outros')} : null;
+  if (atual) juntar(atual);
+  if (escopo === 'dia') {
+    const dia = new Date().toLocaleDateString('sv');
+    historico.filter(r => new Date(r.inicio).toLocaleDateString('sv') === dia).forEach(r => juntar(partes(r)));
+    for (const [k, lista] of [['manut', manut], ['limpeza', limpeza]])
+      juntar({[k]: lista.filter(g => g.data === dia).reduce((t, g) => t + g.valor, 0)});
+    gastos.filter(g => g.data === dia).forEach(g => juntar({[g.tipo]: g.valor}));
+  }
+  const novo = pizza(soma, escopo === 'dia' ? 'Nenhum custo hoje.' : turno ? 'Os custos aparecem conforme você roda.' : 'Inicie um turno para ver os custos.');
+  if (novo !== ultimaPizza) $('pizzaAgora').innerHTML = ultimaPizza = novo;
+}
+$('escopo').onclick = e => {
+  const b = e.target.closest('[data-e]');
+  if (!b) return;
+  escopo = b.dataset.e;
+  for (const x of $('escopo').children) x.setAttribute('aria-pressed', x === b);
+  desenharAgora();
+};
+
+// Gráficos do histórico: semana contra semana e dia contra dia
+function graficos() {
+  const valor = r => metrica === 'ganhos' ? r.ganhos : metrica === 'custo' ? r.custo ?? r.ganhos - r.lucro : r.lucro ?? r.ganhos - r.custo;
+  const seg = new Date(); seg.setHours(0, 0, 0, 0); seg.setDate(seg.getDate() - (seg.getDay() + 6) % 7);
+  const mais = n => { const d = new Date(seg); d.setDate(d.getDate() + n); return d.getTime(); };
+  const soma = (de, ate) => historico.filter(r => r.inicio >= de && r.inicio < ate).reduce((t, r) => t + valor(r), 0);
+  const nomes = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'], hj = (new Date().getDay() + 6) % 7;
+  const barras = (grupos) => {
+    const max = Math.max(1, ...grupos.flatMap(g => g.v.map(Math.abs)));
+    return `<div class="barras">` + grupos.map(g => `<div><div class="col">${g.v.map((v, i) =>
+      `<i class="${v < 0 ? 'ruim' : i < g.v.length - 1 ? 'ant' : ''}" style="height:${Math.abs(v) / max * 100}%" title="${brl(v)}"></i>`).join('')}</div>${g.n}<br>${Math.round(g.v.at(-1))}</div>`).join('') + `</div>`;
+  };
+  const dif = (a, b) => !b ? 'sem base para comparar' : `${a >= b ? '▲' : '▼'} ${brl(Math.abs(a - b))} (${Math.round(Math.abs(a - b) / Math.abs(b) * 100)}%)`;
+  const atual = soma(mais(0), mais(hj + 1)), anterior = soma(mais(-7), mais(hj - 6));
+  const hoje = soma(mais(hj), mais(hj + 1)), passado = soma(mais(hj - 7), mais(hj - 6));
+  const semanas = [5,4,3,2,1,0].map(n => ({n: new Date(mais(-7 * n)).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}), v: [soma(mais(-7 * n), mais(7 - 7 * n))]}));
+  const medias = nomes.map((n, i) => {
+    const dias = {};
+    historico.filter(r => (new Date(r.inicio).getDay() + 6) % 7 === i).forEach(r => {
+      const k = new Date(r.inicio).toDateString(); dias[k] = (dias[k] || 0) + valor(r); });
+    const l = Object.values(dias);
+    return {n, v: [l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0], tem: l.length};
+  });
+  const melhor = medias.filter(m => m.tem).sort((a, b) => b.v[0] - a.v[0])[0];
+  const botoesDe = (attr, atual, lista) => `<div class="sub">${lista.map(([k, n]) => `<button data-${attr}="${k}" aria-pressed="${k === atual}">${n}</button>`).join('')}</div>`;
+  const agora = new Date(), ano = agora.getFullYear(), mes = agora.getMonth();
+  const ini = n => new Date(ano, mes + n, 1).getTime();
+  const meses = [-5,-4,-3,-2,-1,0].map(n => ({n: new Date(ini(n)).toLocaleDateString('pt-BR', {month:'short'}).replace('.', ''), v: [soma(ini(n), ini(n + 1))]}));
+  // compara com o mês anterior até o mesmo dia, sem passar do fim dele
+  const corte = Math.min(new Date(ano, mes - 1, agora.getDate() + 1).getTime(), ini(0));
+  const comDados = [...new Set(historico.map(r => { const d = new Date(r.inicio); return (d.getFullYear() - ano) * 12 + d.getMonth() - mes; }))].sort((a, b) => b - a);
+  const telas = {
+    mes: () => `<h3>Últimos 6 meses (R$)</h3>${barras(meses)}${html([['Mês até hoje x anterior', dif(soma(ini(0), ini(1)), soma(ini(-1), corte))],
+      ...comDados.map(n => [new Date(ini(n)).toLocaleDateString('pt-BR', {month:'long', year:'numeric'}), brl(soma(ini(n), ini(n + 1)))])])}`,
+    dia: () => `<h3>Dia a dia (R$)</h3><small>Cinza: semana passada. Cor: esta semana.</small>
+      ${barras(nomes.map((n, i) => ({n, v: [soma(mais(i - 7), mais(i - 6)), soma(mais(i), mais(i + 1))]})))}
+      ${html([['Hoje x semana passada', dif(hoje, passado)]])}`,
+    semana: () => `<h3>Últimas 6 semanas (R$)</h3>${barras(semanas)}${html([['Semana até hoje x anterior', dif(atual, anterior)]])}`,
+    media: () => `<h3>Média por dia da semana (R$)</h3>${barras(medias)}
+      <p>${melhor && metrica !== 'custo' ? `Maior média: ${melhor.n}, ${brl(melhor.v[0])}.` : ''}</p>`
+  };
+  return `<div class="bloco-g">${botoesDe('v', visao, [['dia','Dia'],['semana','Semana'],['mes','Mês'],['media','Média']])}
+    ${botoesDe('m', metrica, [['lucro','Lucro'],['ganhos','Ganhos'],['custo','Custos']])}${telas[visao]()}</div>`;
+}
+$('historico').addEventListener('click', e => {
+  const m = e.target.closest('[data-m]')?.dataset.m;
+  const v = e.target.closest('[data-v]')?.dataset.v;
+  if (m || v) { metrica = m || metrica; visao = v || visao; listar(); }
+});
+
+// Perfil: totais de todos os turnos e redefinição de dados
+function perfil() {
+  const l = historico.filter(r => !r.simulado);
+  const soma = f => l.reduce((t, r) => t + (f(r) || 0), 0);
+  $('resumo').innerHTML = `<h2>Meu perfil</h2>` + html([
+    ['Ganhos totais', brl(soma(r => r.ganhos))], ['Lucro total', brl(soma(r => r.lucro ?? r.ganhos - r.custo))],
+    ['Km totais', km(soma(r => r.metros))], ['Tempo total trabalhado', duracao(soma(r => r.tempo))],
+    ['Tempo total de pausa', duracao(soma(r => r.fim - r.inicio - r.tempo))],
+    ['Dias trabalhados', new Set(l.map(r => new Date(r.inicio).toDateString())).size]]) +
+    `<p><small>Soma os turnos do histórico, sem os simulados.</small></p>
+     <p><button id="fechar" class="principal" style="width:100%">Fechar</button></p>
+     <h3>Redefinir dados</h3><p>Não dá para desfazer. Exporte o backup antes, na aba Custos.</p>
+     <p><button id="zerarCorridas" class="perigo" style="width:100%">Apagar dados de corridas</button></p>
+     <p><button id="zerarTudo" class="perigo" style="width:100%">Apagar todos os dados do app</button></p>`;
+  $('fechar').onclick = () => $('resumo').hidden = true;
+  const zerar = tudo => {
+    clearInterval(relogio); parar(); turno = null; window.AndroidApp?.pararServico?.();
+    if (tudo) localStorage.clear();
+    else ['turno','historico','arquivo'].forEach(k => localStorage.removeItem(k));
+    location.reload();
+  };
+  $('zerarCorridas').onclick = () => confirmar('Apagar o turno em andamento, o histórico e os arquivados? Custos, manutenções e limpezas continuam.', () => zerar(false));
+  $('zerarTudo').onclick = () => confirmar('Apagar TUDO: corridas, histórico, custos, manutenções, limpezas e preferências?', () => zerar(true));
+  $('resumo').scrollTop = 0;
+  $('resumo').hidden = false;
+}
+$('perfilBtn').onclick = perfil;
+function desenharCustos() {
+  const ini = new Date();
+  ini.setHours(0, 0, 0, 0);
+  ini.setDate(ini.getDate() - (ini.getDay() + 6) % 7 - 7 * semanaAtras);
+  const fim = new Date(ini); fim.setDate(fim.getDate() + 7);
+  const a = ini.toLocaleDateString('sv'), b = new Date(fim - 1).toLocaleDateString('sv');
+  const soma = {}; let antigos = false;
+  CATS.forEach(c => soma[c[0]] = 0);
+  historico.filter(r => r.inicio >= ini.getTime() && r.inicio < fim.getTime()).forEach(r => {
+    if (!r.det) antigos = true;
+    const d = partes(r);
+    for (const k in d) soma[k] += d[k] || 0;
+  });
+  const noPeriodo = l => l.filter(g => g.data >= a && g.data <= b).reduce((t, g) => t + g.valor, 0);
+  soma.manut = noPeriodo(manut); soma.limpeza = noPeriodo(limpeza);
+  TIPOS.forEach(([k]) => soma[k] = noPeriodo(gastos.filter(g => g.tipo === k)));
+  $('pizzaSemana').innerHTML = `<div class="par nav-sem"><button data-sem="1" aria-label="Semana anterior">‹</button>
+    <span>${dataBr(a).slice(0, 5)} a ${dataBr(b).slice(0, 5)}</span>
+    <button data-sem="-1" aria-label="Próxima semana" ${semanaAtras ? '' : 'disabled'}>›</button></div>` + pizza(soma, 'Nenhum custo nesta semana.') +
+    `<p>Combustível, pneus, óleo e IPVA são estimados pelos km rodados.${antigos ? ' Turnos antigos usam os valores atuais.' : ''}</p>`;
+}
+$('pizzaSemana').onclick = e => {
+  const p = e.target.closest('[data-sem]')?.dataset.sem;
+  if (p) { semanaAtras += Number(p); desenharCustos(); }
+};
+
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dataBr = d => d.split('-').reverse().join('/');
+const opcionais = ['pneuValor','pneuKm','oleoValor','oleoKm','ipva','kmAno'];
+const PRAZO = 7 * 86400000;
+let manut = ler('manut') || [], limpeza = ler('limpeza') || [], arquivo = ler('arquivo') || [], gastos = ler('gastos') || [];
+let oleoDesde = ler('oleoDesde'), acao = null;
+
+function confirmar(texto, fazer, pedirValor) {
+  $('confirmaTitulo').textContent = pedirValor ? 'Total da Uber (R$)' : 'Tem certeza?';
+  $('novoTotal').hidden = !pedirValor;
+  $('novoTotal').value = '';
+  $('sim').textContent = pedirValor ? 'Salvar' : 'Sim';
+  $('confirma').style.zIndex = 9;
+  $('confirmaTexto').textContent = texto;
+  acao = fazer;
+  $('confirma').hidden = false;
+}
+$('nao').onclick = () => { $('confirma').hidden = true; acao = null; };
+$('sim').onclick = () => { $('confirma').hidden = true; acao?.(); acao = null; };
+
+function limparVencidos() {
+  arquivo = arquivo.filter(r => Date.now() - r.excluidoEm < PRAZO);
+  gravar('arquivo', arquivo);
+}
+
+function listarArquivo() {
+  limparVencidos();
+  $('arquivados').innerHTML = '<p>Turnos excluídos ficam aqui por 7 dias. Depois são apagados de vez.</p>' + (arquivo.map(r => {
+    const dias = Math.ceil((r.excluidoEm + PRAZO - Date.now()) / 86400000);
+    return `<article class="turno"><div class="par"><div><strong>${new Date(r.inicio).toLocaleDateString('pt-BR')}</strong><br>
+      <small>Ganhos ${brl(r.ganhos)} · ${km(r.metros || 0)}<br>Apaga em ${dias} dia(s)</small></div>
+      <button data-recuperar="${r.id}">Recuperar</button></div></article>`;
+  }).join('') || '<p>Nenhum turno arquivado.</p>');
+}
+
+$('historico').onclick = e => {
+  const alvo = historico.find(x => x.id === e.target.closest('[data-total]')?.dataset.total);
+  if (alvo) return confirmar(`Informe os ganhos do turno de ${new Date(alvo.inicio).toLocaleDateString('pt-BR')}. O valor substitui o atual (${brl(alvo.ganhos)}).`, () => {
+    const v = num('novoTotal');
+    if (!v) return;
+    // Em turno antigo sem custo salvo, preserva o lucro já calculado
+    const custo = alvo.custo ?? alvo.ganhos - alvo.lucro;
+    Object.assign(alvo, {total: v, ganhos: v, custo, lucro: v - custo});
+    gravar('historico', historico);
+    $('resumo').hidden = true;
+    listar();
+  }, true);
+  const id = e.target.closest('[data-excluir]')?.dataset.excluir;
+  const r = historico.find(x => x.id === id);
+  if (!r) return;
+  confirmar(`Excluir o turno de ${new Date(r.inicio).toLocaleDateString('pt-BR')} (${brl(r.ganhos)})? Ele fica 7 dias em Arquivados.`, () => {
+    historico = historico.filter(x => x !== r);
+    arquivo.unshift({...r, excluidoEm: Date.now()});
+    gravar('arquivo', arquivo); gravar('historico', historico);
+    listar();
+  });
+};
+$('arquivados').onclick = e => {
+  const id = e.target.closest('[data-recuperar]')?.dataset.recuperar;
+  limparVencidos();
+  const r = arquivo.find(x => x.id === id);
+  if (r) {
+    const {excluidoEm, ...turnoSalvo} = r;
+    historico.push(turnoSalvo);
+    historico.sort((a, b) => b.inicio - a.inicio);
+    arquivo = arquivo.filter(x => x !== r);
+    gravar('historico', historico); gravar('arquivo', arquivo);
+    listar();
+  }
+  listarArquivo();
+};
+function verHist(arq) {
+  $('verArq').setAttribute('aria-pressed', arq);
+  $('verTurnos').setAttribute('aria-pressed', !arq);
+  $('arquivados').hidden = !arq;
+  $('lancar').hidden = $('historico').hidden = arq;
+  arq ? listarArquivo() : listar();
+}
+$('verArq').onclick = () => verHist(true);
+$('verTurnos').onclick = () => verHist(false);
+
+function statusOleo() {
+  desenharCustos();
+  const total = custoKm(1);
+  $('porKmInfo').textContent = `Custo atual por km: ${brl(total)}. Vale para os próximos turnos; os já salvos não mudam.`;
+  if (!num('oleoKm')) { $('oleoStatus').textContent = ''; return; }
+  if (!oleoDesde) { $('oleoStatus').textContent = 'Toque no botão abaixo para começar a contar os km.'; return; }
+  const rodado = [...historico, ...(turno ? [turno] : [])]
+    .filter(r => !r.simulado && r.inicio >= (r.manual ? new Date(oleoDesde).setHours(24,0,0,0) : oleoDesde))
+    .reduce((a, r) => a + (r.metros || 0), 0) / 1000;
+  const falta = Math.round(num('oleoKm') - rodado);
+  $('oleoStatus').innerHTML = falta > 0 ? `Faltam <b>${falta} km</b> para a próxima troca.` : `<b class="neg">Troca de óleo vencida há ${-falta} km.</b>`;
+}
+$('oleoTrocado').onclick = () => confirmar('Zerar a contagem de km do óleo a partir de agora?', () => {
+  oleoDesde = Date.now(); gravar('oleoDesde', oleoDesde); statusOleo();
+});
+
+function lancamentos(prefixo, chave, lista) {
+  queueMicrotask(desenharCustos);
+  queueMicrotask(desenharAgora);
+  $(prefixo + 'Lista').innerHTML = lista.map(g => `<div class="linha"><span>${dataBr(g.data)}${g.desc ? ' · ' + esc(g.desc) : ''}</span>
+    <b>${brl(g.valor)}</b><button class="texto perigo" data-id="${g.id}">Excluir</button></div>`).join('');
+}
+function cadastro(prefixo, chave, obter, definir, comDesc) {
+  $(prefixo + 'Data').value = hoje;
+  $(prefixo + 'Salvar').onclick = () => {
+    const data = $(prefixo + 'Data').value, valor = num(prefixo + 'Valor');
+    const desc = comDesc ? $(prefixo + 'Desc').value.trim() : '';
+    if (!data || !valor || comDesc && !desc) { $(prefixo + 'Aviso').textContent = comDesc ? 'Preencha data, descrição e valor.' : 'Preencha data e valor.'; return; }
+    definir([{id: novoId(), data, valor, desc}, ...obter()].sort((a, b) => b.data.localeCompare(a.data)));
+    gravar(chave, obter());
+    $(prefixo + 'Valor').value = '';
+    if (comDesc) $(prefixo + 'Desc').value = '';
+    $(prefixo + 'Aviso').textContent = 'Lançamento salvo.';
+    lancamentos(prefixo, chave, obter());
+  };
+  $(prefixo + 'Lista').onclick = e => {
+    const id = e.target.dataset.id;
+    if (id) confirmar('Excluir este lançamento? Ele não poderá ser recuperado.', () => {
+      definir(obter().filter(g => g.id !== id)); gravar(chave, obter()); lancamentos(prefixo, chave, obter());
+    });
+  };
+  lancamentos(prefixo, chave, obter());
+}
+cadastro('ma', 'manut', () => manut, v => manut = v, true);
+cadastro('li', 'limpeza', () => limpeza, v => limpeza = v, false);
+
+function listarGastos() {
+  $('gaLista').innerHTML = gastos.map(g => `<div class="linha"><span>${dataBr(g.data)} · ${TIPOS.find(t => t[0] === g.tipo)?.[1] || 'Outro'}${g.desc ? ' · ' + esc(g.desc) : ''}</span>
+    <b>${brl(g.valor)}</b><button class="texto perigo" data-id="${esc(g.id)}">Excluir</button></div>`).join('');
+  $('gaVazio').hidden = gastos.length > 0;
+  queueMicrotask(desenharCustos); queueMicrotask(desenharAgora);
+}
+$('gaTipo').innerHTML = TIPOS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+$('maisCusto').onclick = () => { $('gaData').value = new Date().toLocaleDateString('sv'); $('gaAviso').textContent = ''; $('folha').hidden = false; };
+$('gaFechar').onclick = () => $('folha').hidden = true;
+$('gaSalvar').onclick = () => {
+  const data = $('gaData').value, valor = num('gaValor');
+  if (!data || !(valor > 0)) { $('gaAviso').textContent = 'Preencha data e valor.'; return; }
+  gastos = [{id: novoId(), tipo: $('gaTipo').value, data, valor, desc: $('gaDesc').value.trim()}, ...gastos].sort((a, b) => b.data.localeCompare(a.data));
+  gravar('gastos', gastos);
+  $('gaValor').value = $('gaDesc').value = '';
+  $('folha').hidden = true;
+  listarGastos();
+};
+$('gaLista').onclick = e => {
+  const id = e.target.dataset.id;
+  if (id) confirmar('Excluir este lançamento? Ele não poderá ser recuperado.', () => { gastos = gastos.filter(g => g.id !== id); gravar('gastos', gastos); listarGastos(); });
+};
+listarGastos();
+opcionais.forEach(id => {
+  $(id).value = ler(id) ?? '';
+  $(id).oninput = () => { gravar(id, $(id).value); statusOleo(); if (turno) atualizar(); };
+});
+
+// Metas de lucro: turnos salvos mais o turno em andamento
+let ultimasMetas;
+function desenharMetas() {
+  const hoje = new Date().toLocaleDateString('sv');
+  const atual = turno ? {inicio: turno.inicio, lucro: (turno.total || turno.corridas.reduce((t, v) => t + v, 0)) - custoKm(turno.metros / 1000) - num('outros')} : null;
+  const todos = atual ? [...historico, atual] : historico;
+  const novo = [['metaDia','Hoje', 10], ['metaMes','Este mês', 7]].map(([id, nome, n]) => {
+    const meta = num(id);
+    if (!meta) return '';
+    const feito = todos.filter(r => new Date(r.inicio).toLocaleDateString('sv').slice(0, n) === hoje.slice(0, n)).reduce((t, r) => t + (r.lucro ?? r.ganhos - r.custo), 0);
+    const pct = Math.max(0, Math.round(feito / meta * 100));
+    return `<div class="linha"><span>${nome}: ${brl(feito)} de ${brl(meta)}</span><b>${pct}%</b></div><div class="meta"><i style="width:${Math.min(100, pct)}%"></i></div>`;
+  }).join('') || '<p>Nenhuma meta definida.</p>';
+  if (novo !== ultimasMetas) $('metas').innerHTML = ultimasMetas = novo;
+}
+['metaDia','metaMes'].forEach(id => { $(id).value = ler(id) ?? ''; $(id).oninput = () => { gravar(id, $(id).value); desenharMetas(); }; });
+['cvValor','cvKm','cvMin'].forEach(id => $(id).oninput = () => {
+  const v = num('cvValor'), k = num('cvKm'), m = num('cvMin'), lucro = v - custoKm(k);
+  $('cvRes').innerHTML = v > 0 && k > 0 ? html([['Ganho por km', brl(v / k)], ['Lucro estimado', brl(lucro)], ...(m > 0 ? [['Lucro por hora', brl(lucro / m * 60)]] : [])]) : '';
+});
+let abast = ler('abast') || [];
+function listarAbast() {
+  const ordem = [...abast].sort((a, b) => b.odo - a.odo);
+  $('abLista').innerHTML = ordem.map((g, i) => {
+    const ant = ordem[i + 1], kml = ant && g.odo > ant.odo ? ` · ${((g.odo - ant.odo) / g.litros).toFixed(1).replace('.', ',')} km/L` : '';
+    return `<div class="linha"><span>${dataBr(g.data)} · ${brl(g.valor / g.litros)}/L${kml}</span><b>${brl(g.valor)}</b><button class="texto perigo" data-id="${esc(g.id)}">Excluir</button></div>`;
+  }).join('');
+}
+$('abData').value = new Date().toLocaleDateString('sv');
+$('abSalvar').onclick = () => {
+  const data = $('abData').value, litros = num('abLitros'), valor = num('abValor'), odo = num('abOdo');
+  if (!data || !(litros > 0 && valor > 0 && odo > 0)) { $('abAviso').textContent = 'Preencha todos os campos.'; return; }
+  abast = [{id: novoId(), data, litros, valor, odo}, ...abast]; gravar('abast', abast);
+  $('abLitros').value = $('abValor').value = $('abOdo').value = $('abAviso').textContent = '';
+  listarAbast();
+};
+$('abLista').onclick = e => {
+  const id = e.target.dataset.id;
+  if (id) confirmar('Excluir este abastecimento?', () => { abast = abast.filter(g => g.id !== id); gravar('abast', abast); listarAbast(); });
+};
+listarAbast();
+queueMicrotask(desenharMetas);
+
+// Backup: todos os dados salvos no aparelho (o turno em andamento fica de fora)
+const LISTAS = ['historico','arquivo','manut','limpeza','gastos','abast'];
+const VALORES = ['campos','pneuValor','pneuKm','oleoValor','oleoKm','oleoDesde','ipva','kmAno','metaDia','metaMes'];
+const MARCA = '\nMEUTURNO-BACKUP:';
+const gerarBackup = () => JSON.stringify({app: 'meuturno', versao: 1, quando: Date.now(),
+  dados: Object.fromEntries([...LISTAS, ...VALORES].map(k => [k, ler(k)]))});
+const avisoBk = t => $('bkAviso').textContent = t;
+
+// O app só sabe salvar imagens: os dados vão anexados ao fim de um PNG válido
+function imagemBackup() {
+  const c = document.createElement('canvas'); c.width = 900; c.height = 420;
+  const x = c.getContext('2d');
+  x.fillStyle = '#0b6e75'; x.fillRect(0, 0, 900, 420);
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '600 56px system-ui';
+  x.fillText('Backup Meu Turno', 450, 170);
+  x.font = '36px system-ui';
+  x.fillText(new Date().toLocaleString('pt-BR'), 450, 245);
+  x.fillText('Envie como documento, nunca como foto', 450, 320);
+  const bytes = new TextEncoder().encode(MARCA + gerarBackup());
+  let bin = atob(c.toDataURL('image/png').split(',')[1]);
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+$('exportar').onclick = () => {
+  if (window.AndroidApp) {
+    AndroidApp.compartilhar(imagemBackup());
+    avisoBk('Backup salvo em Imagens/MeuTurno (arquivo meu-turno). No compartilhamento, envie para o Drive ou como documento.');
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = 'data:image/png;base64,' + imagemBackup(); a.download = 'meuturno-backup.png'; a.click();
+};
+$('copiar').onclick = () => {
+  const t = $('textoBackup');
+  t.value = gerarBackup(); t.select();
+  avisoBk(document.execCommand('copy') ? 'Texto copiado. Cole em um lugar seguro, como um e-mail para você.' : 'Selecione o texto da caixa e copie.');
+};
+
+function restaurar(conteudo) {
+  let b;
+  try {
+    const i = conteudo.lastIndexOf(MARCA);
+    b = JSON.parse(i < 0 ? conteudo.trim() : conteudo.slice(i + MARCA.length));
+    const ok = b.app === 'meuturno' && LISTAS.every(k => (b.dados[k] ?? []).every(x => x && /^[a-z0-9]+$/.test(x.id)));
+    if (!ok) throw 0;
+  } catch { avisoBk('Esse arquivo ou texto não é um backup válido do Meu Turno.'); return; }
+  const d = b.dados, n = (d.historico || []).length;
+  confirmar(`Importar o backup de ${new Date(b.quando).toLocaleString('pt-BR')} com ${n} turno(s)? Os dados atuais são mantidos; custos preenchidos no backup substituem os atuais.`, () => {
+    // Junta por id: nada é duplicado nem apagado
+    const conhecidos = new Set([...historico, ...arquivo].map(x => x.id));
+    historico = [...historico, ...(d.historico || []).filter(x => !conhecidos.has(x.id))].sort((a, b) => b.inicio - a.inicio);
+    arquivo = [...arquivo, ...(d.arquivo || []).filter(x => !conhecidos.has(x.id))];
+    const juntar = (atual, novos) => [...atual, ...(novos || []).filter(x => !atual.some(y => y.id === x.id))].sort((a, b) => b.data.localeCompare(a.data));
+    manut = juntar(manut, d.manut); limpeza = juntar(limpeza, d.limpeza); gastos = juntar(gastos, d.gastos); gravar('gastos', gastos); listarGastos();
+    abast = juntar(abast, d.abast); gravar('abast', abast); listarAbast();
+    gravar('historico', historico); gravar('arquivo', arquivo); gravar('manut', manut); gravar('limpeza', limpeza);
+    VALORES.forEach(k => { const v = d[k]; if (v != null && v !== '' && !(Array.isArray(v) && v.every(e => e === ''))) gravar(k, v); });
+    oleoDesde = ler('oleoDesde');
+    const c = ler('campos');
+    if (c?.length === campos.length) c.forEach((v, i) => $(campos[i]).value = v);
+    opcionais.forEach(id => $(id).value = ler(id) ?? '');
+    ['metaDia','metaMes'].forEach(id => $(id).value = ler(id) ?? '');
+    lancamentos('ma', 'manut', manut); lancamentos('li', 'limpeza', limpeza);
+    statusOleo(); listar();
+    $('textoBackup').value = '';
+    avisoBk(`Backup importado. O histórico agora tem ${historico.length} turno(s).`);
+  });
+}
+$('importar').onclick = () => $('arqBackup').click();
+$('arqBackup').onchange = async () => {
+  const f = $('arqBackup').files[0];
+  if (f) restaurar(await f.text());
+  $('arqBackup').value = '';
+};
+$('importarTexto').onclick = () => restaurar($('textoBackup').value);
+
+// Recupera os dados se a página for recarregada
 const salvos = ler('campos');
 if (salvos?.length === campos.length) salvos.forEach((v, i) => $(campos[i]).value = v);
 turno = ler('turno');
 historico = ler('historico') || [];
+historico.forEach(x => x.id ||= novoId());
+gravar('historico', historico);
+limparVencidos();
 listar();
 if (turno) { turno.pausado ||= 0; turno.corridas ||= []; ligar(); } else { botoes(); atualizar(); }
 
@@ -338,6 +1039,8 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
     x.setAttribute('aria-current', x === b);
     $('aba-' + x.dataset.aba).hidden = x !== b;
   });
+  if (b.dataset.aba === 'hist') verHist(false);
+  if (b.dataset.aba === 'custos') statusOleo();   // atualiza a semana se o dia mudou
   $('acoes').hidden = b.dataset.aba !== 'turno';
 });
 
